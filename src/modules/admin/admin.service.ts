@@ -129,6 +129,46 @@ export class AdminService {
       filter.$or = [{ accountId: regex }, { phoneNumber: regex }, { email: regex }, { nickName: regex }];
     }
 
+    // Always pin ADMIN account(s) at the top of page 1 when not filtered to a single role.
+    if (!query.role) {
+      const userFilter: QueryFilter<UserDocument> = {
+        ...filter,
+        role: RoleEnum.USER,
+      };
+
+      const adminDocs = !query.cursor
+        ? await this.userModel
+            .find({ ...filter, role: RoleEnum.ADMIN })
+            .sort({ _id: -1 })
+            .exec()
+        : [];
+
+      const userLimit = Math.max(1, limit - adminDocs.length);
+      const userDocs = await this.userModel
+        .find(userFilter)
+        .sort({ _id: -1 })
+        .limit(userLimit + 1)
+        .exec();
+
+      const hasNextPage = userDocs.length > userLimit;
+      const pageUserDocs = hasNextPage ? userDocs.slice(0, userLimit) : userDocs;
+      const pageDocs = [...adminDocs, ...pageUserDocs];
+      const nextCursor = hasNextPage && pageUserDocs.length > 0 ? pageUserDocs[pageUserDocs.length - 1]._id.toString() : null;
+
+      return {
+        success: true,
+        message: messages.USERS_FETCHED_SUCCESSFULLY,
+        data: {
+          items: pageDocs.map((user) => this.toSafeUser(user)),
+          pagination: {
+            limit,
+            nextCursor,
+            hasNextPage,
+          },
+        },
+      };
+    }
+
     // Fetch one extra record to determine whether another page exists without a count scan.
     const docs = await this.userModel
       .find(filter)
