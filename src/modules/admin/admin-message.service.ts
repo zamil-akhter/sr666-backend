@@ -8,8 +8,8 @@ import { AuditLog } from 'src/schemas/audit-log.schema';
 import type { AuditLogDocument } from 'src/schemas/audit-log.schema';
 import { MessageCenter } from 'src/schemas/message-center.schema';
 import type { MessageCenterDocument } from 'src/schemas/message-center.schema';
-import { UserMessageRead } from 'src/schemas/user-message-read.schema';
-import type { UserMessageReadDocument } from 'src/schemas/user-message-read.schema';
+import { UserMessage } from 'src/schemas/user-message.schema';
+import type { UserMessageDocument } from 'src/schemas/user-message.schema';
 import type { CreateAdminMessageDto, GetAdminMessagesQueryDto, UpdateAdminMessageDto } from './dto/admin-message.dto';
 
 interface MessageTimestampFields {
@@ -59,8 +59,8 @@ export class AdminMessageService {
   constructor(
     @InjectModel(MessageCenter.name)
     private readonly messageModel: Model<MessageCenterDocument>,
-    @InjectModel(UserMessageRead.name)
-    private readonly userMessageReadModel: Model<UserMessageReadDocument>,
+    @InjectModel(UserMessage.name)
+    private readonly userMessageModel: Model<UserMessageDocument>,
     @InjectModel(AuditLog.name)
     private readonly auditLogModel: Model<AuditLogDocument>,
   ) {}
@@ -125,7 +125,7 @@ export class AdminMessageService {
     const pageDocs = hasNextPage ? docs.slice(0, limit) : docs;
     const messageIds = pageDocs.map((doc) => doc._id);
 
-    const readCounts = messageIds.length > 0 ? await this.userMessageReadModel.aggregate<{ _id: Types.ObjectId; count: number }>([{ $match: { messageId: { $in: messageIds } } }, { $group: { _id: '$messageId', count: { $sum: 1 } } }]) : [];
+    const readCounts = messageIds.length > 0 ? await this.userMessageModel.aggregate<{ _id: Types.ObjectId; count: number }>([{ $match: { messageId: { $in: messageIds }, isRead: true } }, { $group: { _id: '$messageId', count: { $sum: 1 } } }]) : [];
     const readCountMap = new Map(readCounts.map((row) => [row._id.toString(), row.count]));
 
     const items = pageDocs.map((doc) => serializeMessage(doc, readCountMap.get(doc._id.toString()) ?? 0));
@@ -155,7 +155,7 @@ export class AdminMessageService {
       return { success: false, message: messages.MESSAGE_NOT_FOUND };
     }
 
-    const readCount = await this.userMessageReadModel.countDocuments({ messageId: doc._id });
+    const readCount = await this.userMessageModel.countDocuments({ messageId: doc._id, isRead: true });
 
     return {
       success: true,
@@ -192,7 +192,7 @@ export class AdminMessageService {
     existing.endsAt = nextEndsAt;
 
     await existing.save();
-    const readCount = await this.userMessageReadModel.countDocuments({ messageId: existing._id });
+    const readCount = await this.userMessageModel.countDocuments({ messageId: existing._id, isRead: true });
     const after = serializeMessage(existing, readCount);
 
     await this.auditLogModel.create({
@@ -226,7 +226,7 @@ export class AdminMessageService {
     existing.isPinned = isPinned;
     await existing.save();
 
-    const readCount = await this.userMessageReadModel.countDocuments({ messageId: existing._id });
+    const readCount = await this.userMessageModel.countDocuments({ messageId: existing._id, isRead: true });
     await this.auditLogModel.create({
       actorId: new Types.ObjectId(adminId),
       actorRole: RoleEnum.ADMIN,
@@ -258,7 +258,7 @@ export class AdminMessageService {
     existing.isActive = isActive;
     await existing.save();
 
-    const readCount = await this.userMessageReadModel.countDocuments({ messageId: existing._id });
+    const readCount = await this.userMessageModel.countDocuments({ messageId: existing._id, isRead: true });
     await this.auditLogModel.create({
       actorId: new Types.ObjectId(adminId),
       actorRole: RoleEnum.ADMIN,
@@ -286,8 +286,8 @@ export class AdminMessageService {
       return { success: false, message: messages.MESSAGE_NOT_FOUND };
     }
 
-    // Cascade-delete read receipts to prevent orphan documents.
-    await this.userMessageReadModel.deleteMany({ messageId: existing._id });
+    // Cascade-delete user message state records to prevent orphan documents.
+    await this.userMessageModel.deleteMany({ messageId: existing._id });
 
     await this.auditLogModel.create({
       actorId: new Types.ObjectId(adminId),

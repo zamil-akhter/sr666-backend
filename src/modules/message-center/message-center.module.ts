@@ -3,7 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { MessageCenter, MessageCenterSchema } from 'src/schemas/message-center.schema';
-import { UserMessageRead, UserMessageReadSchema } from 'src/schemas/user-message-read.schema';
+import { UserMessage, UserMessageSchema } from 'src/schemas/user-message.schema';
 import { AuthModule } from '../auth/auth.module';
 import { MessageCenterController } from './message-center.controller';
 import { MessageCenterService } from './message-center.service';
@@ -12,7 +12,7 @@ import { MessageCenterService } from './message-center.service';
   imports: [
     MongooseModule.forFeature([
       { name: MessageCenter.name, schema: MessageCenterSchema },
-      { name: UserMessageRead.name, schema: UserMessageReadSchema },
+      { name: UserMessage.name, schema: UserMessageSchema },
     ]),
     AuthModule,
   ],

@@ -27,8 +27,8 @@ import { SecuritySettings } from 'src/schemas/security-settings.schema';
 import type { SecuritySettingsDocument } from 'src/schemas/security-settings.schema';
 import { Transaction } from 'src/schemas/transaction.schema';
 import type { TransactionDocument } from 'src/schemas/transaction.schema';
-import { UserMessageRead } from 'src/schemas/user-message-read.schema';
-import type { UserMessageReadDocument } from 'src/schemas/user-message-read.schema';
+import { UserMessage } from 'src/schemas/user-message.schema';
+import type { UserMessageDocument } from 'src/schemas/user-message.schema';
 import { UserSession } from 'src/schemas/user-session.schema';
 import type { UserSessionDocument } from 'src/schemas/user-session.schema';
 import { User } from 'src/schemas/user.schema';
@@ -298,7 +298,7 @@ export class AdminUserDetailService {
     @InjectModel(GameBet.name) private readonly gameBetModel: Model<GameBetDocument>,
     @InjectModel(FavoriteGame.name) private readonly favoriteGameModel: Model<FavoriteGameDocument>,
     @InjectModel(PromoClaim.name) private readonly promoClaimModel: Model<PromoClaimDocument>,
-    @InjectModel(UserMessageRead.name) private readonly messageReadModel: Model<UserMessageReadDocument>,
+    @InjectModel(UserMessage.name) private readonly userMessageModel: Model<UserMessageDocument>,
     @InjectModel(RewardFeedback.name) private readonly feedbackModel: Model<RewardFeedbackDocument>,
     @InjectModel(AuditLog.name) private readonly auditLogModel: Model<AuditLogDocument>,
     @InjectModel(OtpVerification.name) private readonly otpModel: Model<OtpVerificationDocument>,
@@ -366,7 +366,7 @@ export class AdminUserDetailService {
       this.referralModel.find({ inviterId: userObjectId }).sort({ createdAt: -1 }).limit(30).populate('inviteeId', 'nickName accountId countryCode phoneNumber').exec(),
       this.promoClaimModel.find({ userId: userObjectId }).sort({ createdAt: -1 }).limit(30).populate('promotionId', 'title').exec(),
       this.favoriteGameModel.find({ userId: userObjectId }).sort({ createdAt: -1 }).limit(30).populate('gameId', 'title gameCode provider').exec(),
-      this.messageReadModel.find({ userId: userObjectId }).sort({ readAt: -1 }).limit(30).populate('messageId', 'title type').exec(),
+      this.userMessageModel.find({ userId: userObjectId, isRead: true }).sort({ readAt: -1 }).limit(30).populate('messageId', 'title type').exec(),
       this.auditLogModel.find({ targetId: userObjectId }).sort({ createdAt: -1 }).limit(30).exec(),
       otpTargets.length > 0
         ? this.otpModel
@@ -386,7 +386,7 @@ export class AdminUserDetailService {
       this.gameBetModel.countDocuments({ userId: userObjectId }).exec(),
       this.promoClaimModel.countDocuments({ userId: userObjectId }).exec(),
       this.favoriteGameModel.countDocuments({ userId: userObjectId }).exec(),
-      this.messageReadModel.countDocuments({ userId: userObjectId }).exec(),
+      this.userMessageModel.countDocuments({ userId: userObjectId, isRead: true }).exec(),
       this.auditLogModel.countDocuments({ targetId: userObjectId }).exec(),
     ]);
 
@@ -600,7 +600,7 @@ export class AdminUserDetailService {
         messageId: typeof msgObj === 'object' && msgObj?._id ? msgObj._id.toString() : String(rm.messageId),
         title: typeof msgObj === 'object' && msgObj?.title ? msgObj.title : 'Message',
         type: typeof msgObj === 'object' && msgObj?.type ? msgObj.type : '',
-        readAt: rm.readAt,
+        readAt: rm.readAt ?? new Date(),
       };
     });
 

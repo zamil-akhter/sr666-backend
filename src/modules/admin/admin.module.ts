@@ -21,7 +21,7 @@ import { SecurityQuestion, SecurityQuestionSchema } from 'src/schemas/security-q
 import { SecuritySettings, SecuritySettingsSchema } from 'src/schemas/security-settings.schema';
 import { SupportChannel, SupportChannelSchema } from 'src/schemas/support-channel.schema';
 import { Transaction, TransactionSchema } from 'src/schemas/transaction.schema';
-import { UserMessageRead, UserMessageReadSchema } from 'src/schemas/user-message-read.schema';
+import { UserMessage, UserMessageSchema } from 'src/schemas/user-message.schema';
 import { UserSession, UserSessionSchema } from 'src/schemas/user-session.schema';
 import { User, UserSchema } from 'src/schemas/user.schema';
 import { Wallet, WalletSchema } from 'src/schemas/wallet.schema';
@@ -60,7 +60,7 @@ import { UserAnalyticsService } from './user-analytics.service';
       { name: Promotion.name, schema: PromotionSchema },
       { name: PromoClaim.name, schema: PromoClaimSchema },
       { name: MessageCenter.name, schema: MessageCenterSchema },
-      { name: UserMessageRead.name, schema: UserMessageReadSchema },
+      { name: UserMessage.name, schema: UserMessageSchema },
       { name: RewardFeedback.name, schema: RewardFeedbackSchema },
       { name: AuditLog.name, schema: AuditLogSchema },
       { name: OtpVerification.name, schema: OtpVerificationSchema },
