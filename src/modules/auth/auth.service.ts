@@ -191,6 +191,11 @@ export class AuthService {
       return { success: false, message: messages.INVALID_CREDENTIALS };
     }
 
+    // Check role after verifying password so callers cannot enumerate admin accounts.
+    if (user.role !== RoleEnum.USER) {
+      return { success: false, message: messages.FORBIDDEN };
+    }
+
     const session = await this.createSession(user._id, req);
 
     const accessToken = await this.jwtService.signAsync({
