@@ -1,13 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, Types } from 'mongoose';
 import type { Model } from 'mongoose';
 import { DisplayNamePreferenceEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
+import { SecuritySettings } from 'src/schemas/security-settings.schema';
+import type { SecuritySettingsDocument } from 'src/schemas/security-settings.schema';
 import { User } from 'src/schemas/user.schema';
 import type { UserDocument } from 'src/schemas/user.schema';
+import type { SetWithdrawalPasswordDto } from './dto/set-withdrawal-password.dto';
 import type { UpdateMeDto } from './dto/update-me.dto';
+
+export interface WithdrawalPasswordStatusResponse {
+  isWithdrawalPasswordSet: boolean;
+  withdrawalPasswordChangedAt: Date | null;
+}
 
 interface MongoDuplicateKeyError {
   code?: number;
@@ -29,7 +37,10 @@ function isAtLeast18YearsOld(date: Date): boolean {
  */
 @Injectable()
 export class UserService {
-  constructor(@InjectModel(User.name) private readonly userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(SecuritySettings.name) private readonly securitySettingsModel: Model<SecuritySettingsDocument>,
+  ) {}
 
   async getMe(userId: string): Promise<ServiceResponse<SafeUserResponse>> {
     if (!isValidObjectId(userId)) {
@@ -128,6 +139,65 @@ export class UserService {
       success: true,
       message: messages.USER_UPDATED_SUCCESSFULLY,
       data: this.toSafeUser(user),
+    };
+  }
+
+  async getWithdrawalPasswordStatus(userId: string): Promise<ServiceResponse<WithdrawalPasswordStatusResponse>> {
+    if (!isValidObjectId(userId)) {
+      return { success: false, message: messages.USER_NOT_FOUND };
+    }
+
+    const settings = await this.securitySettingsModel
+      .findOne({ userId: new Types.ObjectId(userId) })
+      .select('isWithdrawalPasswordSet withdrawalPasswordChangedAt')
+      .lean();
+
+    return {
+      success: true,
+      message: messages.WITHDRAWAL_PASSWORD_STATUS_FETCHED,
+      data: {
+        isWithdrawalPasswordSet: Boolean(settings?.isWithdrawalPasswordSet),
+        withdrawalPasswordChangedAt: settings?.withdrawalPasswordChangedAt ?? null,
+      },
+    };
+  }
+
+  async setWithdrawalPassword(userId: string, dto: SetWithdrawalPasswordDto): Promise<ServiceResponse<WithdrawalPasswordStatusResponse>> {
+    if (!isValidObjectId(userId)) {
+      return { success: false, message: messages.USER_NOT_FOUND };
+    }
+
+    const pin = dto.withdrawalPassword.trim();
+    const confirmPin = dto.confirmWithdrawalPassword.trim();
+
+    if (!/^\d{6}$/.test(pin)) {
+      return { success: false, message: messages.WITHDRAWAL_PASSWORD_INVALID };
+    }
+
+    if (pin !== confirmPin) {
+      return { success: false, message: messages.WITHDRAWAL_PASSWORD_MISMATCH };
+    }
+
+    const now = new Date();
+    await this.securitySettingsModel.findOneAndUpdate(
+      { userId: new Types.ObjectId(userId) },
+      {
+        $set: {
+          withdrawalPassword: pin,
+          isWithdrawalPasswordSet: true,
+          withdrawalPasswordChangedAt: now,
+        },
+      },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+    );
+
+    return {
+      success: true,
+      message: messages.WITHDRAWAL_PASSWORD_SAVED_SUCCESSFULLY,
+      data: {
+        isWithdrawalPasswordSet: true,
+        withdrawalPasswordChangedAt: now,
+      },
     };
   }
 

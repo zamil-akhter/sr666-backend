@@ -34,6 +34,9 @@ export class SecuritySettings {
   @Prop({ type: String, select: false })
   withdrawalPasswordHash?: string;
 
+  @Prop({ type: String, trim: true, select: false })
+  withdrawalPassword?: string;
+
   @Prop({ type: Boolean, default: false, required: true })
   isWithdrawalPasswordSet!: boolean;
 

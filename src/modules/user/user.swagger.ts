@@ -138,3 +138,42 @@ export const UpdateMeSwagger = () => {
     InternalServerErrorSwagger(),
   );
 };
+
+/**
+ * Swagger documentation decorator for fetching withdrawal password status.
+ */
+export const GetWithdrawalPasswordStatusSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Get authenticated user withdrawal password status',
+      description: 'Returns whether the user has configured a 6-digit withdrawal password without exposing the PIN.',
+    }),
+    ApiOkResponse({
+      description: messages.WITHDRAWAL_PASSWORD_STATUS_FETCHED,
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};
+
+/**
+ * Swagger documentation decorator for setting/updating the 6-digit withdrawal password.
+ */
+export const SetWithdrawalPasswordSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Set or update authenticated user 6-digit withdrawal password',
+      description: 'Saves the 6-digit withdrawal PIN and marks isWithdrawalPasswordSet as true.',
+    }),
+    ApiOkResponse({
+      description: messages.WITHDRAWAL_PASSWORD_SAVED_SUCCESSFULLY,
+    }),
+    ApiBadRequestResponse({
+      description: messages.WITHDRAWAL_PASSWORD_MISMATCH,
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};

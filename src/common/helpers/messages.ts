@@ -106,4 +106,8 @@ export const messages = {
   AUDIT_LOG_SUMMARY_FETCHED_SUCCESSFULLY: 'Audit log summary fetched successfully',
   AUDIT_LOG_NOT_FOUND: 'Audit log not found',
   INVALID_AUDIT_LOG_ID: 'Invalid audit log ID',
+  WITHDRAWAL_PASSWORD_STATUS_FETCHED: 'Withdrawal password status fetched successfully',
+  WITHDRAWAL_PASSWORD_SAVED_SUCCESSFULLY: 'Withdrawal password saved successfully',
+  WITHDRAWAL_PASSWORD_MISMATCH: 'Withdrawal passwords do not match',
+  WITHDRAWAL_PASSWORD_INVALID: 'Withdrawal password must be exactly 6 digits',
 };
