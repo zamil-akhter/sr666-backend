@@ -30,6 +30,7 @@ import { AuthModule } from '../auth/auth.module';
 import { AdminFaqService } from './admin-faq.service';
 import { AdminFindUsService } from './admin-find-us.service';
 import { AdminMessageService } from './admin-message.service';
+import { AdminSecurityQuestionService } from './admin-security-question.service';
 import { AdminSupportChannelService } from './admin-support-channel.service';
 import { AdminUserDetailService } from './admin-user-detail.service';
 import { AdminController } from './admin.controller';
@@ -66,7 +67,7 @@ import { UserAnalyticsService } from './user-analytics.service';
     AuthModule,
   ],
   controllers: [AdminController],
-  providers: [AdminService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
-  exports: [AdminService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService],
+  providers: [AdminService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSecurityQuestionService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
+  exports: [AdminService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSecurityQuestionService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService],
 })
 export class AdminModule {}

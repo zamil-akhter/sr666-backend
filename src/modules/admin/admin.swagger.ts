@@ -476,3 +476,67 @@ export const DeleteAdminFaqSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetAdminSecurityQuestionsSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'List all security questions with usage counts (Admin only)' }),
+    ApiOkResponse({ description: messages.SECURITY_QUESTIONS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const GetAdminSecurityQuestionByIdSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get security question details with usage count (Admin only)' }),
+    ApiOkResponse({ description: messages.SECURITY_QUESTION_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SECURITY_QUESTION_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const CreateAdminSecurityQuestionSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Create immutable security question (Admin only)' }),
+    ApiOkResponse({ description: messages.SECURITY_QUESTION_CREATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SECURITY_QUESTION_ALREADY_EXISTS }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ToggleAdminSecurityQuestionStatusSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Toggle security question availability for new users (Admin only)' }),
+    ApiOkResponse({ description: messages.SECURITY_QUESTION_STATUS_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SECURITY_QUESTION_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ReorderAdminSecurityQuestionsSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Reorder security questions (Admin only)' }),
+    ApiOkResponse({ description: messages.SECURITY_QUESTIONS_REORDERED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const DeleteAdminSecurityQuestionSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Delete unused security question (Admin only — blocked if in use)' }),
+    ApiOkResponse({ description: messages.SECURITY_QUESTION_DELETED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SECURITY_QUESTION_IN_USE_CANNOT_DELETE }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

@@ -11,6 +11,7 @@ import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminFaqService } from './admin-faq.service';
 import { AdminFindUsService } from './admin-find-us.service';
 import { AdminMessageService } from './admin-message.service';
+import { AdminSecurityQuestionService } from './admin-security-question.service';
 import { AdminService } from './admin.service';
 import { AdminSupportChannelService } from './admin-support-channel.service';
 import { AdminUserDetailService } from './admin-user-detail.service';
@@ -20,10 +21,12 @@ import {
   CreateAdminFaqSwagger,
   CreateAdminFindUsLinkSwagger,
   CreateAdminMessageSwagger,
+  CreateAdminSecurityQuestionSwagger,
   CreateAdminSupportChannelSwagger,
   DeleteAdminFaqSwagger,
   DeleteAdminFindUsLinkSwagger,
   DeleteAdminMessageSwagger,
+  DeleteAdminSecurityQuestionSwagger,
   DeleteAdminSupportChannelSwagger,
   GetAdminFaqByIdSwagger,
   GetAdminFaqsSwagger,
@@ -32,6 +35,8 @@ import {
   GetAdminFindUsLinksSwagger,
   GetAdminMessageByIdSwagger,
   GetAdminMessagesSwagger,
+  GetAdminSecurityQuestionByIdSwagger,
+  GetAdminSecurityQuestionsSwagger,
   GetAdminSupportChannelByIdSwagger,
   GetAdminSupportChannelsSwagger,
   GetAdminUserDetailSwagger,
@@ -41,11 +46,13 @@ import {
   GetUsersSwagger,
   ReorderAdminFaqsSwagger,
   ReorderAdminFindUsLinksSwagger,
+  ReorderAdminSecurityQuestionsSwagger,
   ReorderAdminSupportChannelsSwagger,
   ReviewFeedbackSwagger,
   ToggleAdminFaqStatusSwagger,
   ToggleAdminMessagePinSwagger,
   ToggleAdminMessageStatusSwagger,
+  ToggleAdminSecurityQuestionStatusSwagger,
   ToggleAdminSupportOnlineSwagger,
   ToggleAdminSupportStatusSwagger,
   UpdateAdminFaqSwagger,
@@ -54,6 +61,7 @@ import {
   UpdateAdminSupportChannelSwagger,
 } from './admin.swagger';
 import { CreateFaqDto, GetAdminFaqsQueryDto, ReorderFaqsDto, ToggleFaqStatusDto, UpdateFaqDto } from './dto/faq.dto';
+import { CreateSecurityQuestionDto, GetAdminSecurityQuestionsQueryDto, ReorderSecurityQuestionsDto, ToggleSecurityQuestionStatusDto } from './dto/security-question.dto';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
 import { CreateAdminMessageDto, GetAdminMessagesQueryDto, ToggleMessagePinDto, ToggleMessageStatusDto, UpdateAdminMessageDto } from './dto/admin-message.dto';
 import { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, ReorderFindUsLinksDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
@@ -73,6 +81,7 @@ export class AdminController {
     private readonly adminFaqService: AdminFaqService,
     private readonly adminFindUsService: AdminFindUsService,
     private readonly adminMessageService: AdminMessageService,
+    private readonly adminSecurityQuestionService: AdminSecurityQuestionService,
     private readonly adminSupportChannelService: AdminSupportChannelService,
     private readonly adminUserDetailService: AdminUserDetailService,
     private readonly userAnalyticsService: UserAnalyticsService,
@@ -691,6 +700,108 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in deleteFaq:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('security-questions')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminSecurityQuestionsSwagger()
+  async getAdminSecurityQuestions(@Query() query: GetAdminSecurityQuestionsQueryDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSecurityQuestionService.listQuestions(query);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getAdminSecurityQuestions:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Post('security-questions')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @CreateAdminSecurityQuestionSwagger()
+  async createSecurityQuestion(@Req() req: AuthenticatedRequest, @Body() dto: CreateSecurityQuestionDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSecurityQuestionService.createQuestion(req.user._id.toString(), dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in createSecurityQuestion:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('security-questions/reorder')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ReorderAdminSecurityQuestionsSwagger()
+  async reorderSecurityQuestions(@Req() req: AuthenticatedRequest, @Body() dto: ReorderSecurityQuestionsDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSecurityQuestionService.reorderQuestions(req.user._id.toString(), dto);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in reorderSecurityQuestions:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('security-questions/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminSecurityQuestionByIdSwagger()
+  async getAdminSecurityQuestionById(@Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminSecurityQuestionService.getQuestionById(id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getAdminSecurityQuestionById:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('security-questions/:id/status')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ToggleAdminSecurityQuestionStatusSwagger()
+  async toggleSecurityQuestionStatus(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: ToggleSecurityQuestionStatusDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSecurityQuestionService.toggleStatus(req.user._id.toString(), id, dto.isActive);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in toggleSecurityQuestionStatus:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete('security-questions/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @DeleteAdminSecurityQuestionSwagger()
+  async deleteSecurityQuestion(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminSecurityQuestionService.deleteQuestion(req.user._id.toString(), id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in deleteSecurityQuestion:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }
