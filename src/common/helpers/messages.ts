@@ -98,4 +98,9 @@ export const messages = {
   SECURITY_QUESTION_IN_USE_CANNOT_DELETE: 'This security question is already used by users and cannot be deleted. Deactivate it instead',
   SECURITY_ANSWER_MISMATCH: 'Security answers do not match',
   INVALID_SECURITY_QUESTION_ID: 'Invalid security question ID',
+  AUDIT_LOGS_FETCHED_SUCCESSFULLY: 'Audit logs fetched successfully',
+  AUDIT_LOG_FETCHED_SUCCESSFULLY: 'Audit log fetched successfully',
+  AUDIT_LOG_SUMMARY_FETCHED_SUCCESSFULLY: 'Audit log summary fetched successfully',
+  AUDIT_LOG_NOT_FOUND: 'Audit log not found',
+  INVALID_AUDIT_LOG_ID: 'Invalid audit log ID',
 };

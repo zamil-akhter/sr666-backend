@@ -27,6 +27,7 @@ import { User, UserSchema } from 'src/schemas/user.schema';
 import { Wallet, WalletSchema } from 'src/schemas/wallet.schema';
 import { Withdrawal, WithdrawalSchema } from 'src/schemas/withdrawal.schema';
 import { AuthModule } from '../auth/auth.module';
+import { AdminAuditLogService } from './admin-audit-log.service';
 import { AdminFaqService } from './admin-faq.service';
 import { AdminFindUsService } from './admin-find-us.service';
 import { AdminMessageService } from './admin-message.service';
@@ -67,7 +68,7 @@ import { UserAnalyticsService } from './user-analytics.service';
     AuthModule,
   ],
   controllers: [AdminController],
-  providers: [AdminService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSecurityQuestionService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
-  exports: [AdminService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSecurityQuestionService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService],
+  providers: [AdminService, AdminAuditLogService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSecurityQuestionService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
+  exports: [AdminService, AdminAuditLogService, AdminFaqService, AdminFindUsService, AdminMessageService, AdminSecurityQuestionService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService],
 })
 export class AdminModule {}

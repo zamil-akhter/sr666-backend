@@ -8,6 +8,7 @@ import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
+import { AdminAuditLogService } from './admin-audit-log.service';
 import { AdminFaqService } from './admin-faq.service';
 import { AdminFindUsService } from './admin-find-us.service';
 import { AdminMessageService } from './admin-message.service';
@@ -28,6 +29,9 @@ import {
   DeleteAdminMessageSwagger,
   DeleteAdminSecurityQuestionSwagger,
   DeleteAdminSupportChannelSwagger,
+  GetAdminAuditLogByIdSwagger,
+  GetAdminAuditLogsSwagger,
+  GetAdminAuditLogSummarySwagger,
   GetAdminFaqByIdSwagger,
   GetAdminFaqsSwagger,
   GetAdminFeedbackByIdSwagger,
@@ -60,6 +64,7 @@ import {
   UpdateAdminMessageSwagger,
   UpdateAdminSupportChannelSwagger,
 } from './admin.swagger';
+import { GetAdminAuditLogsQueryDto } from './dto/audit-log.dto';
 import { CreateFaqDto, GetAdminFaqsQueryDto, ReorderFaqsDto, ToggleFaqStatusDto, UpdateFaqDto } from './dto/faq.dto';
 import { CreateSecurityQuestionDto, GetAdminSecurityQuestionsQueryDto, ReorderSecurityQuestionsDto, ToggleSecurityQuestionStatusDto } from './dto/security-question.dto';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
@@ -78,6 +83,7 @@ import { UserAnalyticsService } from './user-analytics.service';
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
+    private readonly adminAuditLogService: AdminAuditLogService,
     private readonly adminFaqService: AdminFaqService,
     private readonly adminFindUsService: AdminFindUsService,
     private readonly adminMessageService: AdminMessageService,
@@ -802,6 +808,54 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in deleteSecurityQuestion:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('audit-logs/summary')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminAuditLogSummarySwagger()
+  async getAdminAuditLogSummary(@Res() res: Response) {
+    try {
+      const result = await this.adminAuditLogService.getSummary();
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getAdminAuditLogSummary:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('audit-logs')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminAuditLogsSwagger()
+  async getAdminAuditLogs(@Query() query: GetAdminAuditLogsQueryDto, @Res() res: Response) {
+    try {
+      const result = await this.adminAuditLogService.listAuditLogs(query);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getAdminAuditLogs:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('audit-logs/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminAuditLogByIdSwagger()
+  async getAdminAuditLogById(@Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminAuditLogService.getAuditLogById(id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getAdminAuditLogById:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

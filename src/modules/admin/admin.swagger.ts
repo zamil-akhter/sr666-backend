@@ -540,3 +540,34 @@ export const DeleteAdminSecurityQuestionSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetAdminAuditLogsSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'List immutable audit logs with filters and cursor pagination (Admin only)' }),
+    ApiOkResponse({ description: messages.AUDIT_LOGS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const GetAdminAuditLogSummarySwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get audit log KPI counts and distinct filter facets (Admin only)' }),
+    ApiOkResponse({ description: messages.AUDIT_LOG_SUMMARY_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const GetAdminAuditLogByIdSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get full sanitized audit log snapshot by ID (Admin only)' }),
+    ApiOkResponse({ description: messages.AUDIT_LOG_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.AUDIT_LOG_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
