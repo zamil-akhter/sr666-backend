@@ -282,7 +282,7 @@ export class AuthService {
             revokeReason: 'user_logout',
           },
         },
-        { new: true },
+        { returnDocument: 'after' },
       )
       .exec();
 

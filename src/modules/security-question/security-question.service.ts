@@ -122,7 +122,7 @@ export class SecurityQuestionService {
           securityAnswer: trimmedAnswer,
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
 
     return {
