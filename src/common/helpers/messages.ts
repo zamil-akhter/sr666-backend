@@ -110,4 +110,9 @@ export const messages = {
   WITHDRAWAL_PASSWORD_SAVED_SUCCESSFULLY: 'Withdrawal password saved successfully',
   WITHDRAWAL_PASSWORD_MISMATCH: 'Withdrawal passwords do not match',
   WITHDRAWAL_PASSWORD_INVALID: 'Withdrawal password must be exactly 6 digits',
+  PASSWORD_CHANGED_SUCCESSFULLY: 'Login password updated successfully',
+  CURRENT_PASSWORD_REQUIRED: 'Current password is required',
+  CURRENT_PASSWORD_INCORRECT: 'Current password is incorrect',
+  PASSWORD_CONFIRM_MISMATCH: 'New passwords do not match',
+  NEW_PASSWORD_SAME_AS_OLD: 'New password must be different from your current password',
 };

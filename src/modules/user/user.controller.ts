@@ -7,10 +7,11 @@ import { RolesGuard } from 'src/common/guards/role.guard';
 import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { SetWithdrawalPasswordDto } from './dto/set-withdrawal-password.dto';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { UserService } from './user.service';
-import { GetMeSwagger, GetWithdrawalPasswordStatusSwagger, SetWithdrawalPasswordSwagger, UpdateMeSwagger, UserTag } from './user.swagger';
+import { ChangePasswordSwagger, GetMeSwagger, GetWithdrawalPasswordStatusSwagger, SetWithdrawalPasswordSwagger, UpdateMeSwagger, UserTag } from './user.swagger';
 
 /**
  * User controller exposing authenticated user profile endpoints.
@@ -91,6 +92,24 @@ export class UserController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in setWithdrawalPassword:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Post('me/change-password')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.USER, RoleEnum.ADMIN)
+  @ChangePasswordSwagger()
+  async changePassword(@Req() req: AuthenticatedRequest, @Body() dto: ChangePasswordDto, @Res() res: Response) {
+    try {
+      const result = await this.userService.changePassword(req.user._id.toString(), dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in changePassword:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
+import * as bcrypt from 'bcrypt';
 import { isValidObjectId, Types } from 'mongoose';
 import type { Model } from 'mongoose';
 import { DisplayNamePreferenceEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
@@ -9,12 +11,17 @@ import { SecuritySettings } from 'src/schemas/security-settings.schema';
 import type { SecuritySettingsDocument } from 'src/schemas/security-settings.schema';
 import { User } from 'src/schemas/user.schema';
 import type { UserDocument } from 'src/schemas/user.schema';
+import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { SetWithdrawalPasswordDto } from './dto/set-withdrawal-password.dto';
 import type { UpdateMeDto } from './dto/update-me.dto';
 
 export interface WithdrawalPasswordStatusResponse {
   isWithdrawalPasswordSet: boolean;
   withdrawalPasswordChangedAt: Date | null;
+}
+
+export interface ChangePasswordResponse {
+  passwordChangedAt: Date;
 }
 
 interface MongoDuplicateKeyError {
@@ -40,6 +47,7 @@ export class UserService {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(SecuritySettings.name) private readonly securitySettingsModel: Model<SecuritySettingsDocument>,
+    private readonly configService: ConfigService,
   ) {}
 
   async getMe(userId: string): Promise<ServiceResponse<SafeUserResponse>> {
@@ -197,6 +205,47 @@ export class UserService {
       data: {
         isWithdrawalPasswordSet: true,
         withdrawalPasswordChangedAt: now,
+      },
+    };
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto): Promise<ServiceResponse<ChangePasswordResponse>> {
+    if (!isValidObjectId(userId)) {
+      return { success: false, message: messages.USER_NOT_FOUND };
+    }
+
+    if (dto.newPassword !== dto.confirmPassword) {
+      return { success: false, message: messages.PASSWORD_CONFIRM_MISMATCH };
+    }
+
+    const user = await this.userModel.findById(userId).select('+password').exec();
+    if (!user) {
+      return { success: false, message: messages.USER_NOT_FOUND };
+    }
+
+    if (user.password) {
+      if (!dto.currentPassword || !dto.currentPassword.trim()) {
+        return { success: false, message: messages.CURRENT_PASSWORD_REQUIRED };
+      }
+      const isCurrentValid = await bcrypt.compare(dto.currentPassword, user.password);
+      if (!isCurrentValid) {
+        return { success: false, message: messages.CURRENT_PASSWORD_INCORRECT };
+      }
+      const isSamePassword = await bcrypt.compare(dto.newPassword, user.password);
+      if (isSamePassword) {
+        return { success: false, message: messages.NEW_PASSWORD_SAME_AS_OLD };
+      }
+    }
+
+    const saltRounds = this.configService.get<number>('jwt.bcryptSaltRounds') ?? 10;
+    user.password = await bcrypt.hash(dto.newPassword, saltRounds);
+    await user.save();
+
+    return {
+      success: true,
+      message: messages.PASSWORD_CHANGED_SUCCESSFULLY,
+      data: {
+        passwordChangedAt: new Date(),
       },
     };
   }

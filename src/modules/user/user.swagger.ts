@@ -177,3 +177,24 @@ export const SetWithdrawalPasswordSwagger = () => {
     InternalServerErrorSwagger(),
   );
 };
+
+/**
+ * Swagger documentation decorator for updating the authenticated user's login password.
+ */
+export const ChangePasswordSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Change authenticated user login password',
+      description: 'Verifies the current password (when already set) and saves a newly hashed login password.',
+    }),
+    ApiOkResponse({
+      description: messages.PASSWORD_CHANGED_SUCCESSFULLY,
+    }),
+    ApiBadRequestResponse({
+      description: messages.CURRENT_PASSWORD_INCORRECT,
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};
