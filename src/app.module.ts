@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
-import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ExecutionTimeInterceptor } from './common/interceptors/execution-time.interceptor';
-import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
 import { databaseConfig } from './config/database.config';
 import { jwtConfig } from './config/jwt.config';
 import { DatabaseModule } from './database/database.module';
@@ -45,8 +43,4 @@ import { UserModule } from './modules/user/user.module';
     },
   ],
 })
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestLoggerMiddleware).forRoutes('{*path}');
-  }
-}
+export class AppModule {}
