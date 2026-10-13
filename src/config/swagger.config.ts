@@ -30,6 +30,11 @@ export function setupSwagger(app: INestApplication): void {
     customSiteTitle: 'SR666 API Docs',
     swaggerOptions: {
       persistAuthorization: true,
+      defaultModelsExpandDepth: -1,
+      tryItOutEnabled: true, // Enable Try it out by default
+      displayRequestDuration: true, // Show request duration in UI
+
+      jsonEditor: true, // ENABLES JSON EDITOR IN REQUEST BODY
     },
   });
 }
