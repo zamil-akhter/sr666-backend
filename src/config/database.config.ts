@@ -35,6 +35,8 @@ export function createMongooseOptions(
   return {
     uri,
     dbName,
+    lazyConnection: false,
+    retryAttempts: 0,
     serverSelectionTimeoutMS: 5000,
     autoIndex: process.env.NODE_ENV !== 'production',
     onConnectionCreate(connection: Connection) {
