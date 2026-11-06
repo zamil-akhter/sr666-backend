@@ -9,9 +9,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import { randomInt } from 'crypto';
 import type { Model } from 'mongoose';
-import { RegisterAs, User } from '../../schemas';
+import { User } from '../../schemas';
 import type { SocialAccounts, UserDocument } from '../../schemas';
 import type { RegisterDto } from './dto/register.dto';
+import { RegisterAs } from 'src/common/enum';
 
 export interface SafeUserResponse {
   id: string;

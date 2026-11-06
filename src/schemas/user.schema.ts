@@ -1,13 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
-
-/**
- * Supported registration identifier modes.
- */
-export enum RegisterAs {
-  PHONE = 'phone',
-  ACCOUNT = 'account',
-}
+import { RegisterAs } from 'src/common/enum';
 
 /**
  * Embedded subdocument storing optional linked social accounts.
