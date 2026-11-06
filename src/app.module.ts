@@ -5,15 +5,18 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ExecutionTimeInterceptor } from './common/interceptors/execution-time.interceptor';
 import { databaseConfig } from './config/database.config';
+import { jwtConfig } from './config/jwt.config';
 import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig],
+      load: [databaseConfig, jwtConfig],
     }),
     DatabaseModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [
