@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
-import { RegisterAs } from 'src/common/enum';
+import { RegisterAsEnum } from 'src/common/enum';
 
 /**
  * Embedded subdocument storing optional linked social accounts.
@@ -33,8 +33,8 @@ export class User {
   @Prop({ type: String, required: true, unique: true, trim: true })
   profileId!: string;
 
-  @Prop({ type: String, enum: Object.values(RegisterAs), required: true })
-  registerAs!: RegisterAs;
+  @Prop({ type: String, enum: Object.values(RegisterAsEnum), required: true })
+  registerAs!: RegisterAsEnum;
 
   @Prop({ type: String, trim: true })
   countryCode?: string;
@@ -60,7 +60,7 @@ export class User {
   @Prop({ type: Boolean, default: false })
   isEmailVerified!: boolean;
 
-  @Prop({ type: Boolean, required: true })
+  @Prop({ type: Boolean, default: false })
   agreedToTerms!: boolean;
 
   @Prop({ type: Date, default: () => new Date() })

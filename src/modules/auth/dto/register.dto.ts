@@ -12,7 +12,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { RegisterAs } from 'src/common/enum';
+import { RegisterAsEnum } from 'src/common/enum';
 
 const trimValue = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -25,15 +25,15 @@ const trimAndLowercase = ({ value }: { value: unknown }): unknown =>
  */
 export class RegisterDto {
   @ApiProperty({
-    enum: RegisterAs,
-    example: RegisterAs.PHONE,
+    enum: RegisterAsEnum,
+    example: RegisterAsEnum.PHONE,
     description:
       'Choose whether to register with a phone number or an account identifier.',
   })
-  @IsEnum(RegisterAs, {
+  @IsEnum(RegisterAsEnum, {
     message: 'registerAs must be either "phone" or "account".',
   })
-  registerAs!: RegisterAs;
+  registerAs!: RegisterAsEnum;
 
   @ApiPropertyOptional({
     example: '+92',
@@ -41,7 +41,7 @@ export class RegisterDto {
       'Required when registerAs is "phone". Must start with "+" followed by 1 to 4 digits.',
   })
   @Transform(trimValue)
-  @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAs.PHONE)
+  @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAsEnum.PHONE)
   @IsString()
   @Matches(/^\+\d{1,4}$/, {
     message:
@@ -50,12 +50,12 @@ export class RegisterDto {
   countryCode?: string;
 
   @ApiPropertyOptional({
-    example: '7739088033',
+    example: '9876543210',
     description:
       'Required when registerAs is "phone". Digits only (7 to 15 digits).',
   })
   @Transform(trimValue)
-  @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAs.PHONE)
+  @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAsEnum.PHONE)
   @IsString()
   @Matches(/^\d{7,15}$/, {
     message: 'phoneNumber must contain 7 to 15 digits only.',
@@ -63,11 +63,11 @@ export class RegisterDto {
   phoneNumber?: string;
 
   @ApiPropertyOptional({
-    example: 'zamil123',
+    example: 'demo123',
     description: 'Required when registerAs is "account".',
   })
   @Transform(trimValue)
-  @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAs.ACCOUNT)
+  @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAsEnum.ACCOUNT)
   @IsString()
   @MinLength(3, {
     message: 'accountNumber must be at least 3 characters long.',
@@ -82,7 +82,7 @@ export class RegisterDto {
   })
   @ValidateIf(
     (dto: RegisterDto) =>
-      dto.registerAs === RegisterAs.ACCOUNT || dto.password !== undefined,
+      dto.registerAs === RegisterAsEnum.ACCOUNT || dto.password !== undefined,
   )
   @IsString()
   @MinLength(6, { message: 'password must be at least 6 characters long.' })

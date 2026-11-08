@@ -9,15 +9,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import { randomInt } from 'crypto';
 import type { Model } from 'mongoose';
-import { User } from '../../schemas';
-import type { SocialAccounts, UserDocument } from '../../schemas';
 import type { RegisterDto } from './dto/register.dto';
-import { RegisterAs } from 'src/common/enum';
+import { RegisterAsEnum } from 'src/common/enum';
+import { SocialAccounts, User, UserDocument } from 'src/schemas/user.schema';
 
 export interface SafeUserResponse {
   id: string;
   profileId: string;
-  registerAs: RegisterAs;
+  registerAs: RegisterAsEnum;
   countryCode?: string;
   phoneNumber?: string;
   accountNumber?: string;
@@ -76,7 +75,7 @@ export class AuthService {
       : undefined;
 
     const profileId = await this.generateUniqueProfileId();
-    const isPhone = dto.registerAs === RegisterAs.PHONE;
+    const isPhone = dto.registerAs === RegisterAsEnum.PHONE;
 
     let createdUser: UserDocument;
     try {
@@ -120,7 +119,7 @@ export class AuthService {
   }
 
   private validateMethodRules(dto: RegisterDto): void {
-    if (dto.registerAs === RegisterAs.PHONE) {
+    if (dto.registerAs === RegisterAsEnum.PHONE) {
       if (!dto.password && !dto.verificationCode) {
         throw new BadRequestException(
           'Either password or verificationCode is required when registering with a phone number.',
@@ -144,7 +143,7 @@ export class AuthService {
 
   private async assertNoDuplicates(dto: RegisterDto): Promise<void> {
     if (
-      dto.registerAs === RegisterAs.PHONE &&
+      dto.registerAs === RegisterAsEnum.PHONE &&
       dto.countryCode &&
       dto.phoneNumber
     ) {
@@ -162,7 +161,7 @@ export class AuthService {
       }
     }
 
-    if (dto.registerAs === RegisterAs.ACCOUNT && dto.accountNumber) {
+    if (dto.registerAs === RegisterAsEnum.ACCOUNT && dto.accountNumber) {
       const existingAccount = await this.userModel
         .exists({ accountNumber: dto.accountNumber })
         .exec();
