@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
-import { RegisterAsEnum } from 'src/common/enum';
+import { RegisterAsEnum } from 'src/common/helpers/enum';
 
 /**
  * Embedded subdocument storing optional linked social accounts.
@@ -20,8 +20,7 @@ export class SocialAccounts {
   instagram?: string;
 }
 
-export const SocialAccountsSchema =
-  SchemaFactory.createForClass(SocialAccounts);
+export const SocialAccountsSchema = SchemaFactory.createForClass(SocialAccounts);
 
 export type UserDocument = HydratedDocument<User>;
 

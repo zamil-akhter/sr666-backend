@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
@@ -10,7 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { randomInt } from 'crypto';
 import type { Model } from 'mongoose';
 import type { RegisterDto } from './dto/register.dto';
-import { RegisterAsEnum } from 'src/common/enum';
+import { RegisterAsEnum } from 'src/common/helpers/enum';
 import { SocialAccounts, User, UserDocument } from 'src/schemas/user.schema';
 
 export interface SafeUserResponse {
@@ -45,11 +41,7 @@ interface MongoDuplicateKeyError {
 }
 
 function isDuplicateKeyError(error: unknown): error is MongoDuplicateKeyError {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    (error as MongoDuplicateKeyError).code === 11000
-  );
+  return typeof error === 'object' && error !== null && (error as MongoDuplicateKeyError).code === 11000;
 }
 
 /**
@@ -68,11 +60,8 @@ export class AuthService {
 
     await this.assertNoDuplicates(dto);
 
-    const saltRounds =
-      this.configService.get<number>('jwt.bcryptSaltRounds') ?? 10;
-    const hashedPassword = dto.password
-      ? await bcrypt.hash(dto.password, saltRounds)
-      : undefined;
+    const saltRounds = this.configService.get<number>('jwt.bcryptSaltRounds') ?? 10;
+    const hashedPassword = dto.password ? await bcrypt.hash(dto.password, saltRounds) : undefined;
 
     const profileId = await this.generateUniqueProfileId();
     const isPhone = dto.registerAs === RegisterAsEnum.PHONE;
@@ -96,11 +85,7 @@ export class AuthService {
     } catch (error: unknown) {
       if (isDuplicateKeyError(error)) {
         const duplicateField = Object.keys(error.keyPattern ?? {})[0];
-        throw new ConflictException(
-          duplicateField
-            ? `A user with this ${duplicateField} already exists.`
-            : 'A user with the provided details already exists.',
-        );
+        throw new ConflictException(duplicateField ? `A user with this ${duplicateField} already exists.` : 'A user with the provided details already exists.');
       }
       throw error;
     }
@@ -121,32 +106,22 @@ export class AuthService {
   private validateMethodRules(dto: RegisterDto): void {
     if (dto.registerAs === RegisterAsEnum.PHONE) {
       if (!dto.password && !dto.verificationCode) {
-        throw new BadRequestException(
-          'Either password or verificationCode is required when registering with a phone number.',
-        );
+        throw new BadRequestException('Either password or verificationCode is required when registering with a phone number.');
       }
       return;
     }
 
     if (dto.verificationCode) {
-      throw new BadRequestException(
-        'verificationCode is only supported when registerAs is "phone".',
-      );
+      throw new BadRequestException('verificationCode is only supported when registerAs is "phone".');
     }
 
     if (!dto.password) {
-      throw new BadRequestException(
-        'password is required when registering with an account.',
-      );
+      throw new BadRequestException('password is required when registering with an account.');
     }
   }
 
   private async assertNoDuplicates(dto: RegisterDto): Promise<void> {
-    if (
-      dto.registerAs === RegisterAsEnum.PHONE &&
-      dto.countryCode &&
-      dto.phoneNumber
-    ) {
+    if (dto.registerAs === RegisterAsEnum.PHONE && dto.countryCode && dto.phoneNumber) {
       const existingPhone = await this.userModel
         .exists({
           countryCode: dto.countryCode,
@@ -155,16 +130,12 @@ export class AuthService {
         .exec();
 
       if (existingPhone) {
-        throw new ConflictException(
-          'An account with this phone number already exists.',
-        );
+        throw new ConflictException('An account with this phone number already exists.');
       }
     }
 
     if (dto.registerAs === RegisterAsEnum.ACCOUNT && dto.accountNumber) {
-      const existingAccount = await this.userModel
-        .exists({ accountNumber: dto.accountNumber })
-        .exec();
+      const existingAccount = await this.userModel.exists({ accountNumber: dto.accountNumber }).exec();
 
       if (existingAccount) {
         throw new ConflictException('This accountNumber is already taken.');
@@ -172,14 +143,10 @@ export class AuthService {
     }
 
     if (dto.email) {
-      const existingEmail = await this.userModel
-        .exists({ email: dto.email })
-        .exec();
+      const existingEmail = await this.userModel.exists({ email: dto.email }).exec();
 
       if (existingEmail) {
-        throw new ConflictException(
-          'An account with this email address already exists.',
-        );
+        throw new ConflictException('An account with this email address already exists.');
       }
     }
   }
@@ -187,17 +154,13 @@ export class AuthService {
   private async generateUniqueProfileId(): Promise<string> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const candidate = String(randomInt(10000000, 99999999));
-      const exists = await this.userModel
-        .exists({ profileId: candidate })
-        .exec();
+      const exists = await this.userModel.exists({ profileId: candidate }).exec();
       if (!exists) {
         return candidate;
       }
     }
 
-    throw new ConflictException(
-      'Unable to generate a unique profile ID. Please try again.',
-    );
+    throw new ConflictException('Unable to generate a unique profile ID. Please try again.');
   }
 
   private toSafeUser(user: UserDocument): SafeUserResponse {
