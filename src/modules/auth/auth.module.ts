@@ -6,6 +6,7 @@ import { createJwtModuleOptions } from '../../config/jwt.config';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { User, UserSchema } from 'src/schemas/user.schema';
+import { ResponseHandler } from 'src/common/helpers/response-handler';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { User, UserSchema } from 'src/schemas/user.schema';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, ResponseHandler],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule {}
