@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
-import { randomInt } from 'crypto';
 import type { Model } from 'mongoose';
 import type { RegisterDto } from './dto/register.dto';
 import { RegisterAsEnum } from 'src/common/helpers/enum';
@@ -12,11 +11,10 @@ import { SocialAccounts, User, UserDocument } from 'src/schemas/user.schema';
 
 export interface SafeUserResponse {
   id: string;
-  profileId: string;
   registerAs: RegisterAsEnum;
   countryCode?: string;
   phoneNumber?: string;
-  accountNumber?: string;
+  accountId?: string;
   email?: string;
   isPhoneVerified: boolean;
   isEmailVerified: boolean;
@@ -51,7 +49,7 @@ function isDuplicateKeyError(error: unknown): error is MongoDuplicateKeyError {
 }
 
 /**
- * Handles user registration, password hashing, profile ID generation, and JWT issuance.
+ * Handles user registration, password hashing, and JWT issuance.
  */
 @Injectable()
 export class AuthService {
@@ -72,11 +70,6 @@ export class AuthService {
       return { success: false, message: duplicateCheck.message };
     }
 
-    const profileIdResult = await this.generateUniqueProfileId();
-    if (!profileIdResult.success || !profileIdResult.data) {
-      return { success: false, message: profileIdResult.message };
-    }
-
     const saltRounds = this.configService.get<number>('jwt.bcryptSaltRounds') ?? 10;
     const hashedPassword = dto.password ? await bcrypt.hash(dto.password, saltRounds) : undefined;
     const isPhone = dto.registerAs === RegisterAsEnum.PHONE;
@@ -84,11 +77,10 @@ export class AuthService {
     let createdUser: UserDocument;
     try {
       createdUser = await this.userModel.create({
-        profileId: profileIdResult.data,
         registerAs: dto.registerAs,
         countryCode: isPhone ? dto.countryCode : undefined,
         phoneNumber: isPhone ? dto.phoneNumber : undefined,
-        accountNumber: !isPhone ? dto.accountNumber : undefined,
+        accountId: !isPhone ? dto.accountId : undefined,
         email: dto.email,
         password: hashedPassword,
         isPhoneVerified: isPhone && Boolean(dto.verificationCode),
@@ -110,7 +102,6 @@ export class AuthService {
 
     const accessToken = await this.jwtService.signAsync({
       sub: createdUser._id.toString(),
-      profileId: createdUser.profileId,
       registerAs: createdUser.registerAs,
     });
 
@@ -157,8 +148,8 @@ export class AuthService {
       }
     }
 
-    if (dto.registerAs === RegisterAsEnum.ACCOUNT && dto.accountNumber) {
-      const existingAccount = await this.userModel.exists({ accountNumber: dto.accountNumber }).exec();
+    if (dto.registerAs === RegisterAsEnum.ACCOUNT && dto.accountId) {
+      const existingAccount = await this.userModel.exists({ accountId: dto.accountId }).exec();
 
       if (existingAccount) {
         return { success: false, message: messages.ACCOUNT_ALREADY_EXISTS };
@@ -176,18 +167,6 @@ export class AuthService {
     return { success: true, message: '' };
   }
 
-  private async generateUniqueProfileId(): Promise<ServiceResponse<string>> {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const candidate = String(randomInt(10000000, 99999999));
-      const exists = await this.userModel.exists({ profileId: candidate }).exec();
-      if (!exists) {
-        return { success: true, message: '', data: candidate };
-      }
-    }
-
-    return { success: false, message: messages.PROFILE_ID_GENERATION_FAILED };
-  }
-
   private toSafeUser(user: UserDocument): SafeUserResponse {
     const timestamps = user as unknown as {
       createdAt?: Date;
@@ -196,11 +175,10 @@ export class AuthService {
 
     return {
       id: user._id.toString(),
-      profileId: user.profileId,
       registerAs: user.registerAs,
       countryCode: user.countryCode,
       phoneNumber: user.phoneNumber,
-      accountNumber: user.accountNumber,
+      accountId: user.accountId,
       email: user.email,
       isPhoneVerified: user.isPhoneVerified,
       isEmailVerified: user.isEmailVerified,

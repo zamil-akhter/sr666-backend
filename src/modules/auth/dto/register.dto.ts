@@ -47,16 +47,16 @@ export class RegisterDto {
 
   @ApiPropertyOptional({
     example: 'demo123',
-    description: 'Required when registerAs is "account".',
+    description: 'Required when registerAs is "ACCOUNT".',
   })
   @Transform(trimValue)
   @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAsEnum.ACCOUNT)
   @IsString()
   @MinLength(3, {
-    message: 'accountNumber must be at least 3 characters long.',
+    message: 'accountId must be at least 3 characters long.',
   })
-  @MaxLength(50, { message: 'accountNumber must not exceed 50 characters.' })
-  accountNumber?: string;
+  @MaxLength(50, { message: 'accountId must not exceed 50 characters.' })
+  accountId?: string;
 
   @ApiPropertyOptional({
     example: 'StrongPass@123',

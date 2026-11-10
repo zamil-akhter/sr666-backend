@@ -29,9 +29,6 @@ export type UserDocument = HydratedDocument<User>;
  */
 @Schema({ timestamps: true, collection: 'users' })
 export class User {
-  @Prop({ type: String, required: true, unique: true, trim: true })
-  profileId!: string;
-
   @Prop({ type: String, enum: Object.values(RegisterAsEnum), required: true })
   registerAs!: RegisterAsEnum;
 
@@ -42,7 +39,7 @@ export class User {
   phoneNumber?: string;
 
   @Prop({ type: String, trim: true })
-  accountNumber?: string;
+  accountId?: string;
 
   @Prop({ type: String, trim: true, lowercase: true })
   email?: string;
@@ -93,11 +90,11 @@ UserSchema.index(
 );
 
 UserSchema.index(
-  { accountNumber: 1 },
+  { accountId: 1 },
   {
     unique: true,
     partialFilterExpression: {
-      accountNumber: { $type: 'string' },
+      accountId: { $type: 'string' },
     },
   },
 );
