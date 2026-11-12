@@ -7,11 +7,11 @@ import { messages } from './messages';
 export const UnauthorizedSwagger = () => {
   return ApiResponse({
     status: 401,
-    description: 'Unauthorized',
+    description: messages.UNAUTHORIZED,
     schema: {
       example: {
         statusCode: 401,
-        message: 'Unauthorized user',
+        message: messages.UNAUTHORIZED,
       },
     },
   });
