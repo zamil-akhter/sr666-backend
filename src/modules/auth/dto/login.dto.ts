@@ -20,14 +20,14 @@ export class LoginDto {
   loginAs!: RegisterAsEnum;
 
   @ApiPropertyOptional({
-    example: '+92',
+    example: '+90',
     description: 'Required when loginAs is "PHONE". Must start with "+" followed by 1 to 4 digits.',
   })
   @Transform(trimValue)
   @ValidateIf((dto: LoginDto) => dto.loginAs === RegisterAsEnum.PHONE)
   @IsString()
   @Matches(/^\+\d{1,4}$/, {
-    message: 'countryCode must start with "+" followed by 1 to 4 digits (e.g. +92).',
+    message: 'countryCode must start with "+" followed by 1 to 4 digits (e.g. +90).',
   })
   countryCode?: string;
 

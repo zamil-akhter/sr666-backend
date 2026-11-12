@@ -30,7 +30,7 @@ export const RegisterSwagger = () => {
             user: {
               id: '676f1c2e9a4b8f1d2c3e4f5a',
               registerAs: 'PHONE',
-              countryCode: '+92',
+              countryCode: '+90',
               phoneNumber: '9876543210',
               email: 'user@sr666.app',
               isPhoneVerified: false,
@@ -120,7 +120,7 @@ export const LoginSwagger = () => {
             user: {
               id: '676f1c2e9a4b8f1d2c3e4f5a',
               registerAs: 'PHONE',
-              countryCode: '+92',
+              countryCode: '+90',
               phoneNumber: '9876543210',
               email: 'user@sr666.app',
               isPhoneVerified: false,
