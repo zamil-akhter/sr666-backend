@@ -1,15 +1,15 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { AuthService } from './auth.service';
+import { AuthTag, RegisterSwagger } from './auth.swagger';
 import { RegisterDto } from './dto/register.dto';
 
 /**
  * Authentication controller exposing user registration.
  */
-@ApiTags('Auth')
+@AuthTag()
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -18,20 +18,7 @@ export class AuthController {
   ) {}
 
   @Post('register')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({
-    summary: 'Register a new user',
-    description: 'Registers a user using either a phone number (with password or verification code) or an account identifier (with password), hashes the password with bcrypt, and returns a signed JWT access token.',
-  })
-  @ApiCreatedResponse({
-    description: 'User registered successfully and JWT token issued.',
-  })
-  @ApiBadRequestResponse({
-    description: 'Validation failed or required mode-specific fields are missing.',
-  })
-  @ApiConflictResponse({
-    description: 'Phone number, account number, or email is already registered.',
-  })
+  @RegisterSwagger()
   async register(@Body() dto: RegisterDto, @Res() res: Response) {
     try {
       const result = await this.authService.register(dto);
