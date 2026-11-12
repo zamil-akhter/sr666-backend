@@ -99,3 +99,65 @@ export const RegisterSwagger = () => {
     InternalServerErrorSwagger(),
   );
 };
+
+/**
+ * Swagger documentation decorator for the login endpoint.
+ */
+export const LoginSwagger = () => {
+  return applyDecorators(
+    ApiOperation({
+      summary: 'Login user',
+      description: 'Authenticates a user using either a phone number (with country code) or an account ID along with their password, and returns a signed JWT access token.',
+    }),
+    ApiOkResponse({
+      description: messages.LOGIN_SUCCESSFUL,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.LOGIN_SUCCESSFUL,
+          data: {
+            accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+            user: {
+              id: '676f1c2e9a4b8f1d2c3e4f5a',
+              registerAs: 'PHONE',
+              countryCode: '+92',
+              phoneNumber: '9876543210',
+              email: 'user@sr666.app',
+              isPhoneVerified: false,
+              isEmailVerified: false,
+              agreedToTerms: true,
+              agreedToTermsAt: '2026-12-28T08:00:00.000Z',
+              socialAccounts: {},
+              createdAt: '2026-12-28T08:00:00.000Z',
+              updatedAt: '2026-12-28T08:00:00.000Z',
+            },
+          },
+        },
+      },
+    }),
+    ApiBadRequestResponse({
+      description: 'Bad Request - Validation or authentication failure',
+      content: {
+        'application/json': {
+          examples: {
+            InvalidCredentials: {
+              summary: 'Wrong identifier or password',
+              value: {
+                statusCode: 400,
+                message: messages.INVALID_CREDENTIALS,
+              },
+            },
+            PasswordNotSet: {
+              summary: 'User registered with verification code only',
+              value: {
+                statusCode: 400,
+                message: messages.PASSWORD_NOT_SET,
+              },
+            },
+          },
+        },
+      },
+    }),
+    InternalServerErrorSwagger(),
+  );
+};

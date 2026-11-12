@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import type { Model } from 'mongoose';
+import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 import { RegisterAsEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
@@ -49,7 +50,7 @@ function isDuplicateKeyError(error: unknown): error is MongoDuplicateKeyError {
 }
 
 /**
- * Handles user registration, password hashing, and JWT issuance.
+ * Handles user registration, login, password hashing, and JWT issuance.
  */
 @Injectable()
 export class AuthService {
@@ -111,6 +112,39 @@ export class AuthService {
       data: {
         accessToken,
         user: this.toSafeUser(createdUser),
+      },
+    };
+  }
+
+  async login(dto: LoginDto): Promise<ServiceResponse<RegisterData>> {
+    const filter = dto.loginAs === RegisterAsEnum.PHONE ? { countryCode: dto.countryCode, phoneNumber: dto.phoneNumber } : { accountId: dto.accountId };
+
+    const user = await this.userModel.findOne(filter).select('+password').exec();
+
+    if (!user) {
+      return { success: false, message: messages.INVALID_CREDENTIALS };
+    }
+
+    if (!user.password) {
+      return { success: false, message: messages.PASSWORD_NOT_SET };
+    }
+
+    const isPasswordValid = await bcrypt.compare(dto.password, user.password);
+    if (!isPasswordValid) {
+      return { success: false, message: messages.INVALID_CREDENTIALS };
+    }
+
+    const accessToken = await this.jwtService.signAsync({
+      sub: user._id.toString(),
+      registerAs: user.registerAs,
+    });
+
+    return {
+      success: true,
+      message: messages.LOGIN_SUCCESSFUL,
+      data: {
+        accessToken,
+        user: this.toSafeUser(user),
       },
     };
   }
