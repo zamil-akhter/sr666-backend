@@ -70,6 +70,12 @@ async function bootstrap(): Promise<void> {
         }),
     }),
   );
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN
+      ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
+      : true,
+    credentials: true,
+  });
   app.enableShutdownHooks();
   setupSwagger(app);
 
