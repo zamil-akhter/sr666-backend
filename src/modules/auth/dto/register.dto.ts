@@ -47,7 +47,7 @@ export class RegisterDto {
 
   @ApiPropertyOptional({
     example: 'demo123',
-    description: 'Required when registerAs is "ACCOUNT".',
+    description: 'Required when registerAs is "ACCOUNT". Must not contain "@".',
   })
   @Transform(trimValue)
   @ValidateIf((dto: RegisterDto) => dto.registerAs === RegisterAsEnum.ACCOUNT)
@@ -56,6 +56,9 @@ export class RegisterDto {
     message: 'accountId must be at least 3 characters long.',
   })
   @MaxLength(50, { message: 'accountId must not exceed 50 characters.' })
+  @Matches(/^[^@]+$/, {
+    message: 'accountId cannot contain "@". Please use an account ID instead of an email.',
+  })
   accountId?: string;
 
   @ApiPropertyOptional({
