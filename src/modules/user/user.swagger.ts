@@ -1,0 +1,57 @@
+import { applyDecorators } from '@nestjs/common';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { messages } from 'src/common/helpers/messages';
+import { InternalServerErrorSwagger, UnauthorizedSwagger } from 'src/common/helpers/utility';
+
+/**
+ * Controller-level Swagger tag decorator for user routes.
+ */
+export const UserTag = () => {
+  return applyDecorators(ApiTags('User'));
+};
+
+/**
+ * Swagger documentation decorator for fetching the authenticated user profile.
+ */
+export const GetMeSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Get authenticated user details',
+      description: 'Returns the profile details of the currently authenticated user based on the Bearer JWT token.',
+    }),
+    ApiOkResponse({
+      description: messages.USER_FETCHED_SUCCESSFULLY,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.USER_FETCHED_SUCCESSFULLY,
+          data: {
+            id: '676f1c2e9a4b8f1d2c3e4f5a',
+            registerAs: 'ACCOUNT',
+            accountId: 'demo123',
+            email: 'user@sr666.app',
+            isPhoneVerified: false,
+            isEmailVerified: false,
+            agreedToTerms: true,
+            agreedToTermsAt: '2026-12-28T08:00:00.000Z',
+            socialAccounts: {},
+            createdAt: '2026-12-28T08:00:00.000Z',
+            updatedAt: '2026-12-28T08:00:00.000Z',
+          },
+        },
+      },
+    }),
+    ApiBadRequestResponse({
+      description: messages.USER_NOT_FOUND,
+      schema: {
+        example: {
+          statusCode: 400,
+          message: messages.USER_NOT_FOUND,
+        },
+      },
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};
