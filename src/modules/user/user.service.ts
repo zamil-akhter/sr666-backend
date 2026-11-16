@@ -40,6 +40,7 @@ export class UserService {
     return {
       id: user._id.toString(),
       registerAs: user.registerAs,
+      role: user.role,
       countryCode: user.countryCode,
       phoneNumber: user.phoneNumber,
       accountId: user.accountId,

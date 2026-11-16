@@ -29,6 +29,7 @@ export const GetMeSwagger = () => {
           data: {
             id: '676f1c2e9a4b8f1d2c3e4f5a',
             registerAs: 'ACCOUNT',
+            role: 'USER',
             accountId: 'demo123',
             email: 'user@sr666.app',
             isPhoneVerified: false,

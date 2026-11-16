@@ -1,6 +1,9 @@
 export const messages = {
   INTERNAL_SERVER_ERROR: 'Internal server error',
   UNAUTHORIZED: 'Unauthorized',
+  FORBIDDEN: "You don't have permission to access this resource",
+  TOKEN_MISSING: 'No authentication token provided',
+  INVALID_OR_EXPIRED_TOKEN: 'Invalid or expired token',
   REGISTRATION_SUCCESSFUL: 'Registration successful',
   LOGIN_SUCCESSFUL: 'Login successful',
   INVALID_CREDENTIALS: 'Invalid credentials',

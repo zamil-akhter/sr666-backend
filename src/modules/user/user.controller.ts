@@ -1,7 +1,10 @@
 import { Controller, Get, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
-import type { AuthenticatedRequest } from 'src/common/guards/jwt-auth.guard';
+import { Roles } from 'src/common/decorators/role.decorator';
+import { AuthGuard } from 'src/common/guards/auth.guard';
+import type { AuthenticatedRequest } from 'src/common/guards/auth.guard';
+import { RolesGuard } from 'src/common/guards/role.guard';
+import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { UserService } from './user.service';
@@ -19,11 +22,12 @@ export class UserController {
   ) {}
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.USER, RoleEnum.ADMIN)
   @GetMeSwagger()
   async getMe(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     try {
-      const result = await this.userService.getMe(req.user.sub);
+      const result = await this.userService.getMe(req.user._id.toString());
       if (result.success) {
         return this.responseHandler.successResponseWithData(res, result.message, result.data);
       }

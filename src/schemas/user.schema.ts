@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
-import { RegisterAsEnum } from 'src/common/helpers/enum';
+import { RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
 
 /**
  * Embedded subdocument storing optional linked social accounts.
@@ -31,6 +31,14 @@ export type UserDocument = HydratedDocument<User>;
 export class User {
   @Prop({ type: String, enum: Object.values(RegisterAsEnum), required: true })
   registerAs!: RegisterAsEnum;
+
+  @Prop({
+    type: String,
+    enum: Object.values(RoleEnum),
+    default: RoleEnum.USER,
+    required: true,
+  })
+  role!: RoleEnum;
 
   @Prop({ type: String, trim: true })
   countryCode?: string;

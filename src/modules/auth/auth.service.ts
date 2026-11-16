@@ -6,13 +6,14 @@ import * as bcrypt from 'bcrypt';
 import type { Model } from 'mongoose';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
-import { RegisterAsEnum } from 'src/common/helpers/enum';
+import { RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { SocialAccounts, User, UserDocument } from 'src/schemas/user.schema';
 
 export interface SafeUserResponse {
   id: string;
   registerAs: RegisterAsEnum;
+  role: RoleEnum;
   countryCode?: string;
   phoneNumber?: string;
   accountId?: string;
@@ -79,6 +80,7 @@ export class AuthService {
     try {
       createdUser = await this.userModel.create({
         registerAs: dto.registerAs,
+        role: RoleEnum.USER,
         countryCode: isPhone ? dto.countryCode : undefined,
         phoneNumber: isPhone ? dto.phoneNumber : undefined,
         accountId: !isPhone ? dto.accountId : undefined,
@@ -104,6 +106,7 @@ export class AuthService {
     const accessToken = await this.jwtService.signAsync({
       sub: createdUser._id.toString(),
       registerAs: createdUser.registerAs,
+      role: createdUser.role,
     });
 
     return {
@@ -137,6 +140,7 @@ export class AuthService {
     const accessToken = await this.jwtService.signAsync({
       sub: user._id.toString(),
       registerAs: user.registerAs,
+      role: user.role,
     });
 
     return {
@@ -210,6 +214,7 @@ export class AuthService {
     return {
       id: user._id.toString(),
       registerAs: user.registerAs,
+      role: user.role,
       countryCode: user.countryCode,
       phoneNumber: user.phoneNumber,
       accountId: user.accountId,
