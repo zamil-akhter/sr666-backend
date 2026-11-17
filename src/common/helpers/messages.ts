@@ -16,5 +16,6 @@ export const messages = {
   EMAIL_ALREADY_EXISTS: 'An account with this email address already exists',
   USER_ALREADY_EXISTS: 'A user with the provided details already exists',
   USER_FETCHED_SUCCESSFULLY: 'User fetched successfully',
+  USERS_FETCHED_SUCCESSFULLY: 'Users fetched successfully',
   USER_NOT_FOUND: 'User not found',
 };
