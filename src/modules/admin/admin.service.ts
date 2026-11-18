@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
+import * as bcrypt from 'bcrypt';
 import { Types } from 'mongoose';
 import type { Model, QueryFilter } from 'mongoose';
+import { RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
-import type { SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
+import type { RegisterData, SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
+import type { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { User } from 'src/schemas/user.schema';
 import type { UserDocument } from 'src/schemas/user.schema';
 import type { GetUsersQueryDto } from './dto/get-users-query.dto';
@@ -28,7 +32,45 @@ function escapeRegex(value: string): string {
  */
 @Injectable()
 export class AdminService {
-  constructor(@InjectModel(User.name) private readonly userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    private readonly jwtService: JwtService,
+  ) {}
+
+  async login(dto: LoginDto): Promise<ServiceResponse<RegisterData>> {
+    const filter = dto.loginAs === RegisterAsEnum.PHONE ? { countryCode: dto.countryCode, phoneNumber: dto.phoneNumber } : { accountId: dto.accountId };
+
+    const user = await this.userModel.findOne(filter).select('+password').exec();
+
+    if (!user || !user.password) {
+      return { success: false, message: messages.INVALID_CREDENTIALS };
+    }
+
+    const isPasswordValid = await bcrypt.compare(dto.password, user.password);
+    if (!isPasswordValid) {
+      return { success: false, message: messages.INVALID_CREDENTIALS };
+    }
+
+    // Check role after verifying password so callers cannot enumerate admin accounts.
+    if (user.role !== RoleEnum.ADMIN) {
+      return { success: false, message: messages.FORBIDDEN };
+    }
+
+    const accessToken = await this.jwtService.signAsync({
+      sub: user._id.toString(),
+      registerAs: user.registerAs,
+      role: user.role,
+    });
+
+    return {
+      success: true,
+      message: messages.LOGIN_SUCCESSFUL,
+      data: {
+        accessToken,
+        user: this.toSafeUser(user),
+      },
+    };
+  }
 
   async getUsers(query: GetUsersQueryDto): Promise<ServiceResponse<PaginatedUsersData>> {
     const limit = query.limit ?? 20;

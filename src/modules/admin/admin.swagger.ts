@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { messages } from 'src/common/helpers/messages';
 import { InternalServerErrorSwagger, UnauthorizedSwagger } from 'src/common/helpers/utility';
 
@@ -8,6 +8,68 @@ import { InternalServerErrorSwagger, UnauthorizedSwagger } from 'src/common/help
  */
 export const AdminTag = () => {
   return applyDecorators(ApiTags('Admin'));
+};
+
+/**
+ * Swagger documentation decorator for administrator login.
+ */
+export const AdminLoginSwagger = () => {
+  return applyDecorators(
+    ApiOperation({
+      summary: 'Admin login',
+      description: 'Authenticates an administrator using a phone number or account ID and password, verifies the ADMIN role, and returns a signed JWT access token.',
+    }),
+    ApiOkResponse({
+      description: messages.LOGIN_SUCCESSFUL,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.LOGIN_SUCCESSFUL,
+          data: {
+            accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+            user: {
+              id: '676f1c2e9a4b8f1d2c3e4f5a',
+              registerAs: 'ACCOUNT',
+              role: 'ADMIN',
+              accountId: 'admin01',
+              email: 'admin@sr666.app',
+              isPhoneVerified: false,
+              isEmailVerified: false,
+              agreedToTerms: true,
+              agreedToTermsAt: '2026-12-28T08:00:00.000Z',
+              socialAccounts: {},
+              createdAt: '2026-12-28T08:00:00.000Z',
+              updatedAt: '2026-12-28T08:00:00.000Z',
+            },
+          },
+        },
+      },
+    }),
+    ApiBadRequestResponse({
+      description: 'Invalid credentials or non-admin account',
+      content: {
+        'application/json': {
+          examples: {
+            InvalidCredentials: {
+              summary: 'Wrong identifier or password',
+              value: {
+                statusCode: 400,
+                message: messages.INVALID_CREDENTIALS,
+              },
+            },
+            ForbiddenRole: {
+              summary: 'Account does not have ADMIN role',
+              value: {
+                statusCode: 400,
+                message: messages.FORBIDDEN,
+              },
+            },
+          },
+        },
+      },
+    }),
+    InternalServerErrorSwagger(),
+  );
 };
 
 /**

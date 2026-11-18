@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
@@ -6,24 +6,41 @@ import { RolesGuard } from 'src/common/guards/role.guard';
 import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
+import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminService } from './admin.service';
-import { AdminTag, GetUsersSwagger } from './admin.swagger';
+import { AdminLoginSwagger, AdminTag, GetUsersSwagger } from './admin.swagger';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 
 /**
- * Admin controller exposing privileged user listing and management endpoints.
+ * Admin controller exposing administrator authentication and privileged endpoints.
  */
 @AdminTag()
 @Controller('admin')
-@UseGuards(AuthGuard, RolesGuard)
-@Roles(RoleEnum.ADMIN)
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly responseHandler: ResponseHandler,
   ) {}
 
+  @Post('login')
+  @AdminLoginSwagger()
+  async login(@Body() dto: LoginDto, @Res() res: Response) {
+    try {
+      const result = await this.adminService.login(dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in admin login:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
   @Get('users')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
   @GetUsersSwagger()
   async getUsers(@Query() query: GetUsersQueryDto, @Res() res: Response) {
     try {
