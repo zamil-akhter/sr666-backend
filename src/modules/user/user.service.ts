@@ -6,9 +6,25 @@ import { messages } from 'src/common/helpers/messages';
 import type { SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
 import { User } from 'src/schemas/user.schema';
 import type { UserDocument } from 'src/schemas/user.schema';
+import type { UpdateMeDto } from './dto/update-me.dto';
+
+interface MongoDuplicateKeyError {
+  code?: number;
+  keyPattern?: Record<string, unknown>;
+}
+
+function isDuplicateKeyError(error: unknown): error is MongoDuplicateKeyError {
+  return typeof error === 'object' && error !== null && (error as MongoDuplicateKeyError).code === 11000;
+}
+
+function isAtLeast18YearsOld(date: Date): boolean {
+  const now = new Date();
+  const cutoff = new Date(now.getFullYear() - 18, now.getMonth(), now.getDate());
+  return date <= cutoff;
+}
 
 /**
- * Handles user profile lookups and sanitized response mapping.
+ * Handles user profile lookups, updates, and sanitized response mapping.
  */
 @Injectable()
 export class UserService {
@@ -27,6 +43,74 @@ export class UserService {
     return {
       success: true,
       message: messages.USER_FETCHED_SUCCESSFULLY,
+      data: this.toSafeUser(user),
+    };
+  }
+
+  async updateMe(userId: string, dto: UpdateMeDto): Promise<ServiceResponse<SafeUserResponse>> {
+    if (!isValidObjectId(userId)) {
+      return { success: false, message: messages.USER_NOT_FOUND };
+    }
+
+    const user = await this.userModel.findById(userId).exec();
+    if (!user) {
+      return { success: false, message: messages.USER_NOT_FOUND };
+    }
+
+    if (dto.email !== undefined && dto.email !== user.email) {
+      const existingEmail = await this.userModel.exists({ email: dto.email, _id: { $ne: user._id } }).exec();
+      if (existingEmail) {
+        return { success: false, message: messages.EMAIL_ALREADY_EXISTS };
+      }
+      user.email = dto.email;
+      user.isEmailVerified = false;
+    }
+
+    if (dto.dateOfBirth !== undefined) {
+      if (user.dateOfBirth) {
+        return { success: false, message: messages.DOB_ALREADY_SET };
+      }
+
+      const parsedDob = new Date(dto.dateOfBirth);
+      if (Number.isNaN(parsedDob.getTime()) || !isAtLeast18YearsOld(parsedDob)) {
+        return { success: false, message: messages.AGE_RESTRICTION };
+      }
+      user.dateOfBirth = parsedDob;
+    }
+
+    if (dto.nickName !== undefined) {
+      user.nickName = dto.nickName;
+    }
+
+    if (dto.profilePic !== undefined) {
+      user.profilePic = dto.profilePic;
+    }
+
+    if (dto.socialAccounts !== undefined) {
+      user.socialAccounts = {
+        whatsapp: dto.socialAccounts.whatsapp ?? user.socialAccounts?.whatsapp,
+        facebook: dto.socialAccounts.facebook ?? user.socialAccounts?.facebook,
+        telegram: dto.socialAccounts.telegram ?? user.socialAccounts?.telegram,
+        instagram: dto.socialAccounts.instagram ?? user.socialAccounts?.instagram,
+      };
+    }
+
+    try {
+      await user.save();
+    } catch (error: unknown) {
+      if (isDuplicateKeyError(error)) {
+        const duplicateField = Object.keys(error.keyPattern ?? {})[0];
+        return {
+          success: false,
+          message: duplicateField ? `A user with this ${duplicateField} already exists` : messages.USER_ALREADY_EXISTS,
+        };
+      }
+      throw error;
+    }
+
+    return {
+      success: true,
+      message: messages.USER_UPDATED_SUCCESSFULLY,
       data: this.toSafeUser(user),
     };
   }

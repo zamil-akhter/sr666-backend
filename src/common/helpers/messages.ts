@@ -17,5 +17,8 @@ export const messages = {
   USER_ALREADY_EXISTS: 'A user with the provided details already exists',
   USER_FETCHED_SUCCESSFULLY: 'User fetched successfully',
   USERS_FETCHED_SUCCESSFULLY: 'Users fetched successfully',
+  USER_UPDATED_SUCCESSFULLY: 'User updated successfully',
   USER_NOT_FOUND: 'User not found',
+  DOB_ALREADY_SET: 'Date of birth cannot be changed once set',
+  AGE_RESTRICTION: 'You must be at least 18 years old',
 };

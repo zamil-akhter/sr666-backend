@@ -1,4 +1,4 @@
-import { Controller, Get, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
@@ -7,8 +7,9 @@ import { RolesGuard } from 'src/common/guards/role.guard';
 import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
+import { UpdateMeDto } from './dto/update-me.dto';
 import { UserService } from './user.service';
-import { GetMeSwagger, UserTag } from './user.swagger';
+import { GetMeSwagger, UpdateMeSwagger, UserTag } from './user.swagger';
 
 /**
  * User controller exposing authenticated user profile endpoints.
@@ -35,6 +36,24 @@ export class UserController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getMe:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('me')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.USER, RoleEnum.ADMIN)
+  @UpdateMeSwagger()
+  async updateMe(@Req() req: AuthenticatedRequest, @Body() dto: UpdateMeDto, @Res() res: Response) {
+    try {
+      const result = await this.userService.updateMe(req.user._id.toString(), dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in updateMe:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

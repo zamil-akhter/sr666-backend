@@ -56,3 +56,79 @@ export const GetMeSwagger = () => {
     InternalServerErrorSwagger(),
   );
 };
+
+/**
+ * Swagger documentation decorator for updating the authenticated user profile.
+ */
+export const UpdateMeSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Update authenticated user details',
+      description: 'Allows the currently authenticated user to update their nickname, email, profile picture, social accounts, and date of birth (18+, unchangeable once set).',
+    }),
+    ApiOkResponse({
+      description: messages.USER_UPDATED_SUCCESSFULLY,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.USER_UPDATED_SUCCESSFULLY,
+          data: {
+            id: '676f1c2e9a4b8f1d2c3e4f5a',
+            registerAs: 'ACCOUNT',
+            role: 'USER',
+            accountId: 'demo123',
+            nickName: 'Zamil',
+            email: 'user@sr666.app',
+            dateOfBirth: '2000-05-15T00:00:00.000Z',
+            profilePic: 'https://example.com/avatar.png',
+            socialAccounts: {
+              whatsapp: '+923001234567',
+              facebook: 'zamil.fb',
+              telegram: '@zamilakhter',
+              instagram: 'zamilakhter.ai',
+            },
+            isPhoneVerified: false,
+            isEmailVerified: false,
+            agreedToTerms: true,
+            agreedToTermsAt: '2026-12-28T08:00:00.000Z',
+            createdAt: '2026-12-28T08:00:00.000Z',
+            updatedAt: '2026-12-28T13:55:00.000Z',
+          },
+        },
+      },
+    }),
+    ApiBadRequestResponse({
+      description: 'Validation or update rule failure',
+      content: {
+        'application/json': {
+          examples: {
+            EmailAlreadyExists: {
+              summary: 'Duplicate email address',
+              value: {
+                statusCode: 400,
+                message: messages.EMAIL_ALREADY_EXISTS,
+              },
+            },
+            DobAlreadySet: {
+              summary: 'Date of birth already locked',
+              value: {
+                statusCode: 400,
+                message: messages.DOB_ALREADY_SET,
+              },
+            },
+            AgeRestriction: {
+              summary: 'User under 18 years old',
+              value: {
+                statusCode: 400,
+                message: messages.AGE_RESTRICTION,
+              },
+            },
+          },
+        },
+      },
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};
