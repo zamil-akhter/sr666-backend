@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId } from 'mongoose';
 import type { Model } from 'mongoose';
+import { DisplayNamePreferenceEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
 import { User } from 'src/schemas/user.schema';
@@ -82,6 +83,10 @@ export class UserService {
       user.nickName = dto.nickName;
     }
 
+    if (dto.displayNamePreference !== undefined) {
+      user.displayNamePreference = dto.displayNamePreference;
+    }
+
     if (dto.profilePic !== undefined) {
       user.profilePic = dto.profilePic;
     }
@@ -134,6 +139,7 @@ export class UserService {
       agreedToTerms: user.agreedToTerms,
       agreedToTermsAt: user.agreedToTermsAt,
       nickName: user.nickName,
+      displayNamePreference: user.displayNamePreference ?? DisplayNamePreferenceEnum.NICKNAME,
       dateOfBirth: user.dateOfBirth,
       socialAccounts: user.socialAccounts ?? {},
       profilePic: user.profilePic,

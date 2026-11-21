@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsDateString, IsEmail, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsDateString, IsEmail, IsEnum, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { DisplayNamePreferenceEnum } from 'src/common/helpers/enum';
 
 const trimValue = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
 
@@ -82,6 +83,17 @@ export class UpdateMeDto {
   @IsString()
   @MaxLength(500, { message: 'profilePic must not exceed 500 characters.' })
   profilePic?: string;
+
+  @ApiPropertyOptional({
+    enum: DisplayNamePreferenceEnum,
+    example: DisplayNamePreferenceEnum.NICKNAME,
+    description: 'Controls which field is shown as the user display name.',
+  })
+  @IsOptional()
+  @IsEnum(DisplayNamePreferenceEnum, {
+    message: 'displayNamePreference must be NICKNAME, ID, PHONE, or ACCOUNT_ID.',
+  })
+  displayNamePreference?: DisplayNamePreferenceEnum;
 
   @ApiPropertyOptional({
     type: UpdateSocialAccountsDto,

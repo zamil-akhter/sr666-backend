@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
-import { RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
+import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
 
 /**
  * Embedded subdocument storing optional linked social accounts.
@@ -72,6 +72,14 @@ export class User {
 
   @Prop({ type: String, trim: true })
   nickName?: string;
+
+  @Prop({
+    type: String,
+    enum: Object.values(DisplayNamePreferenceEnum),
+    default: DisplayNamePreferenceEnum.NICKNAME,
+    required: true,
+  })
+  displayNamePreference!: DisplayNamePreferenceEnum;
 
   @Prop({ type: Date })
   dateOfBirth?: Date;

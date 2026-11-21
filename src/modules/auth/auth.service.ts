@@ -6,7 +6,7 @@ import * as bcrypt from 'bcrypt';
 import type { Model } from 'mongoose';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
-import { RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
+import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { SocialAccounts, User, UserDocument } from 'src/schemas/user.schema';
 
@@ -23,6 +23,7 @@ export interface SafeUserResponse {
   agreedToTerms: boolean;
   agreedToTermsAt: Date;
   nickName?: string;
+  displayNamePreference: DisplayNamePreferenceEnum;
   dateOfBirth?: Date;
   socialAccounts: SocialAccounts;
   profilePic?: string;
@@ -90,6 +91,7 @@ export class AuthService {
         isEmailVerified: false,
         agreedToTerms: dto.agreedToTerms,
         agreedToTermsAt: new Date(),
+        displayNamePreference: DisplayNamePreferenceEnum.NICKNAME,
         socialAccounts: {},
       });
     } catch (error: unknown) {
@@ -224,6 +226,7 @@ export class AuthService {
       agreedToTerms: user.agreedToTerms,
       agreedToTermsAt: user.agreedToTermsAt,
       nickName: user.nickName,
+      displayNamePreference: user.displayNamePreference ?? DisplayNamePreferenceEnum.NICKNAME,
       dateOfBirth: user.dateOfBirth,
       socialAccounts: user.socialAccounts ?? {},
       profilePic: user.profilePic,

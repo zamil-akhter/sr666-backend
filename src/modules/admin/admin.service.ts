@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import { Types } from 'mongoose';
 import type { Model, QueryFilter } from 'mongoose';
-import { RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
+import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { RegisterData, SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
 import type { LoginDto } from 'src/modules/auth/dto/login.dto';
@@ -137,6 +137,7 @@ export class AdminService {
       agreedToTerms: user.agreedToTerms,
       agreedToTermsAt: user.agreedToTermsAt,
       nickName: user.nickName,
+      displayNamePreference: user.displayNamePreference ?? DisplayNamePreferenceEnum.NICKNAME,
       dateOfBirth: user.dateOfBirth,
       socialAccounts: user.socialAccounts ?? {},
       profilePic: user.profilePic,
