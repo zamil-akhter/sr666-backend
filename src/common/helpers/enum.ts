@@ -14,3 +14,10 @@ export enum DisplayNamePreferenceEnum {
   PHONE = 'PHONE',
   ACCOUNT_ID = 'ACCOUNT_ID',
 }
+
+export enum ThemePreferenceEnum {
+  LIGHT = 'LIGHT',
+  DARK = 'DARK',
+  SYSTEM = 'SYSTEM',
+  SCHEDULED = 'SCHEDULED',
+}

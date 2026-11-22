@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
-import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
+import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 
 /**
  * Embedded subdocument storing optional linked social accounts.
@@ -21,6 +21,20 @@ export class SocialAccounts {
 }
 
 export const SocialAccountsSchema = SchemaFactory.createForClass(SocialAccounts);
+
+/**
+ * Embedded subdocument storing overnight theme schedule times in HH:mm format.
+ */
+@Schema({ _id: false })
+export class ThemeSchedule {
+  @Prop({ type: String, default: '22:00', trim: true })
+  start!: string;
+
+  @Prop({ type: String, default: '06:00', trim: true })
+  end!: string;
+}
+
+export const ThemeScheduleSchema = SchemaFactory.createForClass(ThemeSchedule);
 
 export type UserDocument = HydratedDocument<User>;
 
@@ -80,6 +94,20 @@ export class User {
     required: true,
   })
   displayNamePreference!: DisplayNamePreferenceEnum;
+
+  @Prop({
+    type: String,
+    enum: Object.values(ThemePreferenceEnum),
+    default: ThemePreferenceEnum.SYSTEM,
+    required: true,
+  })
+  themePreference!: ThemePreferenceEnum;
+
+  @Prop({
+    type: ThemeScheduleSchema,
+    default: () => ({ start: '22:00', end: '06:00' }),
+  })
+  themeSchedule!: ThemeSchedule;
 
   @Prop({ type: Date })
   dateOfBirth?: Date;

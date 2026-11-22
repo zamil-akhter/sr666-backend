@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsDateString, IsEmail, IsEnum, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
-import { DisplayNamePreferenceEnum } from 'src/common/helpers/enum';
+import { IsDateString, IsEmail, IsEnum, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { DisplayNamePreferenceEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 
 const trimValue = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
 
@@ -38,6 +38,29 @@ export class UpdateSocialAccountsDto {
   @IsString()
   @MaxLength(100, { message: 'instagram must not exceed 100 characters.' })
   instagram?: string;
+}
+
+/**
+ * Validated 24-hour HH:mm schedule range for automatic dark mode.
+ */
+export class UpdateThemeScheduleDto {
+  @ApiPropertyOptional({ example: '22:00' })
+  @Transform(trimValue)
+  @IsOptional()
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+    message: 'themeSchedule.start must be in HH:mm 24-hour format.',
+  })
+  start?: string;
+
+  @ApiPropertyOptional({ example: '06:00' })
+  @Transform(trimValue)
+  @IsOptional()
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+    message: 'themeSchedule.end must be in HH:mm 24-hour format.',
+  })
+  end?: string;
 }
 
 /**
@@ -94,6 +117,26 @@ export class UpdateMeDto {
     message: 'displayNamePreference must be NICKNAME, ID, PHONE, or ACCOUNT_ID.',
   })
   displayNamePreference?: DisplayNamePreferenceEnum;
+
+  @ApiPropertyOptional({
+    enum: ThemePreferenceEnum,
+    example: ThemePreferenceEnum.DARK,
+    description: 'User theme preference (LIGHT, DARK, SYSTEM, or SCHEDULED).',
+  })
+  @IsOptional()
+  @IsEnum(ThemePreferenceEnum, {
+    message: 'themePreference must be LIGHT, DARK, SYSTEM, or SCHEDULED.',
+  })
+  themePreference?: ThemePreferenceEnum;
+
+  @ApiPropertyOptional({
+    type: UpdateThemeScheduleDto,
+    description: 'Start and end times (HH:mm) used when themePreference is SCHEDULED.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => UpdateThemeScheduleDto)
+  themeSchedule?: UpdateThemeScheduleDto;
 
   @ApiPropertyOptional({
     type: UpdateSocialAccountsDto,

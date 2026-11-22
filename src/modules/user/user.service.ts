@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId } from 'mongoose';
 import type { Model } from 'mongoose';
-import { DisplayNamePreferenceEnum } from 'src/common/helpers/enum';
+import { DisplayNamePreferenceEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
 import { User } from 'src/schemas/user.schema';
@@ -87,6 +87,17 @@ export class UserService {
       user.displayNamePreference = dto.displayNamePreference;
     }
 
+    if (dto.themePreference !== undefined) {
+      user.themePreference = dto.themePreference;
+    }
+
+    if (dto.themeSchedule !== undefined) {
+      user.themeSchedule = {
+        start: dto.themeSchedule.start ?? user.themeSchedule?.start ?? '22:00',
+        end: dto.themeSchedule.end ?? user.themeSchedule?.end ?? '06:00',
+      };
+    }
+
     if (dto.profilePic !== undefined) {
       user.profilePic = dto.profilePic;
     }
@@ -140,6 +151,8 @@ export class UserService {
       agreedToTermsAt: user.agreedToTermsAt,
       nickName: user.nickName,
       displayNamePreference: user.displayNamePreference ?? DisplayNamePreferenceEnum.NICKNAME,
+      themePreference: user.themePreference ?? ThemePreferenceEnum.SYSTEM,
+      themeSchedule: user.themeSchedule ?? { start: '22:00', end: '06:00' },
       dateOfBirth: user.dateOfBirth,
       socialAccounts: user.socialAccounts ?? {},
       profilePic: user.profilePic,

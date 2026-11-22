@@ -6,9 +6,9 @@ import * as bcrypt from 'bcrypt';
 import type { Model } from 'mongoose';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
-import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
+import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
-import { SocialAccounts, User, UserDocument } from 'src/schemas/user.schema';
+import { SocialAccounts, ThemeSchedule, User, UserDocument } from 'src/schemas/user.schema';
 
 export interface SafeUserResponse {
   id: string;
@@ -24,6 +24,8 @@ export interface SafeUserResponse {
   agreedToTermsAt: Date;
   nickName?: string;
   displayNamePreference: DisplayNamePreferenceEnum;
+  themePreference: ThemePreferenceEnum;
+  themeSchedule: ThemeSchedule;
   dateOfBirth?: Date;
   socialAccounts: SocialAccounts;
   profilePic?: string;
@@ -92,6 +94,8 @@ export class AuthService {
         agreedToTerms: dto.agreedToTerms,
         agreedToTermsAt: new Date(),
         displayNamePreference: DisplayNamePreferenceEnum.NICKNAME,
+        themePreference: ThemePreferenceEnum.SYSTEM,
+        themeSchedule: { start: '22:00', end: '06:00' },
         socialAccounts: {},
       });
     } catch (error: unknown) {
@@ -227,6 +231,8 @@ export class AuthService {
       agreedToTermsAt: user.agreedToTermsAt,
       nickName: user.nickName,
       displayNamePreference: user.displayNamePreference ?? DisplayNamePreferenceEnum.NICKNAME,
+      themePreference: user.themePreference ?? ThemePreferenceEnum.SYSTEM,
+      themeSchedule: user.themeSchedule ?? { start: '22:00', end: '06:00' },
       dateOfBirth: user.dateOfBirth,
       socialAccounts: user.socialAccounts ?? {},
       profilePic: user.profilePic,
