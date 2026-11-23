@@ -11,7 +11,7 @@ import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
 import { DeviceTypeEnum, DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
-import { parseDurationToMs, parseSessionMetadata } from 'src/common/helpers/session-metadata';
+import { enrichSessionGeo, parseDurationToMs, parseSessionMetadata } from 'src/common/helpers/session-metadata';
 import { UserSession } from 'src/schemas/user-session.schema';
 import type { UserSessionDocument } from 'src/schemas/user-session.schema';
 import { SocialAccounts, ThemeSchedule, User, UserDocument } from 'src/schemas/user.schema';
@@ -235,7 +235,8 @@ export class AuthService {
   }
 
   private async createSession(userId: Types.ObjectId, req?: Request): Promise<UserSessionDocument> {
-    const metadata = parseSessionMetadata(req);
+    const parsedMetadata = parseSessionMetadata(req);
+    const metadata = await enrichSessionGeo(parsedMetadata);
     const expiresIn = this.configService.get<string>('jwt.expiresIn') ?? '365d';
     const now = new Date();
     const expiresAt = new Date(now.getTime() + parseDurationToMs(expiresIn));
@@ -243,6 +244,7 @@ export class AuthService {
     return this.userSessionModel.create({
       userId,
       ...metadata,
+      deviceId: metadata.deviceId ?? randomUUID(),
       refreshTokenId: randomUUID(),
       loginAt: now,
       lastActiveAt: now,
