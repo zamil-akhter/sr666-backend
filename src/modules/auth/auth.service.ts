@@ -3,11 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'crypto';
+import type { Request } from 'express';
+import { Types } from 'mongoose';
 import type { Model } from 'mongoose';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
-import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
+import { DeviceTypeEnum, DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
+import { parseDurationToMs, parseSessionMetadata } from 'src/common/helpers/session-metadata';
+import { UserSession } from 'src/schemas/user-session.schema';
+import type { UserSessionDocument } from 'src/schemas/user-session.schema';
 import { SocialAccounts, ThemeSchedule, User, UserDocument } from 'src/schemas/user.schema';
 
 export interface SafeUserResponse {
@@ -29,6 +35,44 @@ export interface SafeUserResponse {
   dateOfBirth?: Date;
   socialAccounts: SocialAccounts;
   profilePic?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface SafeSessionResponse {
+  id: string;
+  userId: string;
+  deviceId?: string;
+  clientName?: string;
+  clientVersion?: string;
+  deviceType: DeviceTypeEnum;
+  deviceBrand?: string;
+  deviceModel?: string;
+  browserName?: string;
+  browserVersion?: string;
+  browserEngine?: string;
+  operatingSystem?: string;
+  osVersion?: string;
+  userAgent?: string;
+  screenResolution?: string;
+  language?: string;
+  timezone?: string;
+  connectionType?: string;
+  ipAddress?: string;
+  country?: string;
+  countryCode?: string;
+  state?: string;
+  city?: string;
+  region?: string;
+  latitude?: number;
+  longitude?: number;
+  loginAt: Date;
+  lastActiveAt: Date;
+  expiresAt: Date;
+  revokedAt?: Date;
+  revokeReason?: string;
+  isActive: boolean;
+  isCurrentDevice: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -60,11 +104,12 @@ function isDuplicateKeyError(error: unknown): error is MongoDuplicateKeyError {
 export class AuthService {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(UserSession.name) private readonly userSessionModel: Model<UserSessionDocument>,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
   ) {}
 
-  async register(dto: RegisterDto): Promise<ServiceResponse<RegisterData>> {
+  async register(dto: RegisterDto, req?: Request): Promise<ServiceResponse<RegisterData>> {
     const methodValidation = this.validateMethodRules(dto);
     if (!methodValidation.success) {
       return { success: false, message: methodValidation.message };
@@ -109,10 +154,13 @@ export class AuthService {
       throw error;
     }
 
+    const session = await this.createSession(createdUser._id, req);
+
     const accessToken = await this.jwtService.signAsync({
       sub: createdUser._id.toString(),
       registerAs: createdUser.registerAs,
       role: createdUser.role,
+      sessionId: session._id.toString(),
     });
 
     return {
@@ -125,7 +173,7 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto): Promise<ServiceResponse<RegisterData>> {
+  async login(dto: LoginDto, req?: Request): Promise<ServiceResponse<RegisterData>> {
     const filter = dto.loginAs === RegisterAsEnum.PHONE ? { countryCode: dto.countryCode, phoneNumber: dto.phoneNumber } : { accountId: dto.accountId };
 
     const user = await this.userModel.findOne(filter).select('+password').exec();
@@ -143,10 +191,13 @@ export class AuthService {
       return { success: false, message: messages.INVALID_CREDENTIALS };
     }
 
+    const session = await this.createSession(user._id, req);
+
     const accessToken = await this.jwtService.signAsync({
       sub: user._id.toString(),
       registerAs: user.registerAs,
       role: user.role,
+      sessionId: session._id.toString(),
     });
 
     return {
@@ -156,6 +207,94 @@ export class AuthService {
         accessToken,
         user: this.toSafeUser(user),
       },
+    };
+  }
+
+  async getSessions(userId: string, currentSessionId?: string): Promise<ServiceResponse<SafeSessionResponse[]>> {
+    const now = new Date();
+
+    if (currentSessionId && Types.ObjectId.isValid(currentSessionId)) {
+      await this.userSessionModel.updateOne({ _id: new Types.ObjectId(currentSessionId), userId: new Types.ObjectId(userId) }, { $set: { lastActiveAt: now } }).exec();
+    }
+
+    const sessions = await this.userSessionModel
+      .find({
+        userId: new Types.ObjectId(userId),
+        isActive: true,
+        revokedAt: { $exists: false },
+        expiresAt: { $gt: now },
+      })
+      .sort({ lastActiveAt: -1 })
+      .exec();
+
+    return {
+      success: true,
+      message: messages.SESSIONS_FETCHED_SUCCESSFULLY,
+      data: sessions.map((session) => this.toSafeSession(session, currentSessionId)),
+    };
+  }
+
+  private async createSession(userId: Types.ObjectId, req?: Request): Promise<UserSessionDocument> {
+    const metadata = parseSessionMetadata(req);
+    const expiresIn = this.configService.get<string>('jwt.expiresIn') ?? '365d';
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + parseDurationToMs(expiresIn));
+
+    return this.userSessionModel.create({
+      userId,
+      ...metadata,
+      refreshTokenId: randomUUID(),
+      loginAt: now,
+      lastActiveAt: now,
+      expiresAt,
+      isActive: true,
+      isCurrentDevice: false,
+    });
+  }
+
+  private toSafeSession(session: UserSessionDocument, currentSessionId?: string): SafeSessionResponse {
+    const timestamps = session as unknown as {
+      createdAt?: Date;
+      updatedAt?: Date;
+    };
+    const id = session._id.toString();
+
+    return {
+      id,
+      userId: session.userId.toString(),
+      deviceId: session.deviceId,
+      clientName: session.clientName,
+      clientVersion: session.clientVersion,
+      deviceType: session.deviceType,
+      deviceBrand: session.deviceBrand,
+      deviceModel: session.deviceModel,
+      browserName: session.browserName,
+      browserVersion: session.browserVersion,
+      browserEngine: session.browserEngine,
+      operatingSystem: session.operatingSystem,
+      osVersion: session.osVersion,
+      userAgent: session.userAgent,
+      screenResolution: session.screenResolution,
+      language: session.language,
+      timezone: session.timezone,
+      connectionType: session.connectionType,
+      ipAddress: session.ipAddress,
+      country: session.country,
+      countryCode: session.countryCode,
+      state: session.state,
+      city: session.city,
+      region: session.region,
+      latitude: session.latitude,
+      longitude: session.longitude,
+      loginAt: session.loginAt,
+      lastActiveAt: session.lastActiveAt,
+      expiresAt: session.expiresAt,
+      revokedAt: session.revokedAt,
+      revokeReason: session.revokeReason,
+      isActive: session.isActive,
+      isCurrentDevice: Boolean(currentSessionId && id === currentSessionId),
+      createdAt: timestamps.createdAt,
+      updatedAt: timestamps.updatedAt,
     };
   }
 

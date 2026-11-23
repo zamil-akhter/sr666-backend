@@ -1,14 +1,16 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { AuthGuard } from 'src/common/guards/auth.guard';
+import type { AuthenticatedRequest } from 'src/common/guards/auth.guard';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { AuthService } from './auth.service';
-import { AuthTag, LoginSwagger, RegisterSwagger } from './auth.swagger';
+import { AuthTag, LoginSwagger, RegisterSwagger, SessionsSwagger } from './auth.swagger';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
 /**
- * Authentication controller exposing user registration.
+ * Authentication controller exposing registration, login, and session listing endpoints.
  */
 @AuthTag()
 @Controller('auth')
@@ -20,9 +22,9 @@ export class AuthController {
 
   @Post('register')
   @RegisterSwagger()
-  async register(@Body() dto: RegisterDto, @Res() res: Response) {
+  async register(@Body() dto: RegisterDto, @Req() req: Request, @Res() res: Response) {
     try {
-      const result = await this.authService.register(dto);
+      const result = await this.authService.register(dto, req);
       if (result.success) {
         return this.responseHandler.successResponseWithData(res, result.message, result.data);
       }
@@ -36,9 +38,9 @@ export class AuthController {
 
   @Post('login')
   @LoginSwagger()
-  async login(@Body() dto: LoginDto, @Res() res: Response) {
+  async login(@Body() dto: LoginDto, @Req() req: Request, @Res() res: Response) {
     try {
-      const result = await this.authService.login(dto);
+      const result = await this.authService.login(dto, req);
       if (result.success) {
         return this.responseHandler.successResponseWithData(res, result.message, result.data);
       }
@@ -46,6 +48,23 @@ export class AuthController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in login:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('sessions')
+  @UseGuards(AuthGuard)
+  @SessionsSwagger()
+  async getSessions(@Req() req: AuthenticatedRequest, @Res() res: Response) {
+    try {
+      const result = await this.authService.getSessions(req.user._id.toString(), req.sessionId);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getSessions:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

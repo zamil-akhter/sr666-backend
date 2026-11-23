@@ -15,10 +15,12 @@ export interface JwtPayload {
   sub: string;
   registerAs: RegisterAsEnum;
   role?: RoleEnum;
+  sessionId?: string;
 }
 
 export interface AuthenticatedRequest extends Request {
   user: UserDocument;
+  sessionId?: string;
 }
 
 /**
@@ -47,6 +49,7 @@ export class AuthGuard implements CanActivate {
             const user = await this.userModel.findById(payload.sub).exec();
             if (user) {
               request.user = user;
+              request.sessionId = payload.sessionId;
             }
           }
         } catch {
@@ -81,6 +84,7 @@ export class AuthGuard implements CanActivate {
       }
 
       request.user = user;
+      request.sessionId = payload.sessionId;
       return true;
     } catch (error: unknown) {
       if (error instanceof UnauthorizedException) {

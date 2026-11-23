@@ -1,7 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { messages } from 'src/common/helpers/messages';
-import { InternalServerErrorSwagger } from 'src/common/helpers/utility';
+import { InternalServerErrorSwagger, UnauthorizedSwagger } from 'src/common/helpers/utility';
 
 /**
  * Controller-level Swagger tag decorator for authentication routes.
@@ -158,6 +158,51 @@ export const LoginSwagger = () => {
         },
       },
     }),
+    InternalServerErrorSwagger(),
+  );
+};
+
+/**
+ * Swagger documentation decorator for listing active logged-in devices/sessions.
+ */
+export const SessionsSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'List all active logged-in sessions/devices',
+      description: 'Returns all active, non-expired sessions for the authenticated user sorted by most recent activity, with isCurrentDevice flagged dynamically.',
+    }),
+    ApiOkResponse({
+      description: messages.SESSIONS_FETCHED_SUCCESSFULLY,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.SESSIONS_FETCHED_SUCCESSFULLY,
+          data: [
+            {
+              id: '6770a1b2c3d4e5f60718293a',
+              userId: '676f1c2e9a4b8f1d2c3e4f5a',
+              deviceType: 'DESKTOP',
+              browserName: 'Chrome',
+              browserVersion: '159.0.0.0',
+              browserEngine: 'Blink',
+              operatingSystem: 'Windows',
+              osVersion: '10/11',
+              language: 'en-GB',
+              ipAddress: '127.0.0.1',
+              loginAt: '2026-12-29T01:00:00.000Z',
+              lastActiveAt: '2026-12-29T01:05:00.000Z',
+              expiresAt: '2027-12-29T01:00:00.000Z',
+              isActive: true,
+              isCurrentDevice: true,
+              createdAt: '2026-12-29T01:00:00.000Z',
+              updatedAt: '2026-12-29T01:05:00.000Z',
+            },
+          ],
+        },
+      },
+    }),
+    UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
 };
