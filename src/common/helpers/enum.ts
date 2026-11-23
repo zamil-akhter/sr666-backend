@@ -21,3 +21,11 @@ export enum ThemePreferenceEnum {
   SYSTEM = 'SYSTEM',
   SCHEDULED = 'SCHEDULED',
 }
+
+export enum DeviceTypeEnum {
+  DESKTOP = 'DESKTOP',
+  MOBILE = 'MOBILE',
+  TABLET = 'TABLET',
+  BOT = 'BOT',
+  UNKNOWN = 'UNKNOWN',
+}
