@@ -21,7 +21,7 @@ export const jwtConfig = registerAs('jwt', (): JwtConfig => {
 
   return {
     secret: process.env.JWT_SECRET ?? '',
-    expiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+    expiresIn: process.env.JWT_EXPIRES_IN ?? '365d',
     bcryptSaltRounds: Number.isFinite(parsedSaltRounds) ? parsedSaltRounds : 10,
   };
 });
@@ -34,8 +34,7 @@ export function createJwtModuleOptions(
 ): JwtModuleOptions {
   const logger = new Logger('JWT');
   const configuredSecret = configService.get<string>('jwt.secret');
-  const expiresIn = (configService.get<string>('jwt.expiresIn') ??
-    '7d') as JwtSignOptions['expiresIn'];
+  const expiresIn = (configService.get<string>('jwt.expiresIn') ?? '365d') as JwtSignOptions['expiresIn'];
 
   let secret = configuredSecret?.trim() ?? '';
 
