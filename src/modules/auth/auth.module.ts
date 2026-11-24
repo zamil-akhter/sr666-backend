@@ -24,6 +24,6 @@ import { AuthService } from './auth.service';
   ],
   controllers: [AuthController],
   providers: [AuthService, ResponseHandler, AuthGuard],
-  exports: [AuthService, JwtModule],
+  exports: [AuthService, JwtModule, MongooseModule],
 })
 export class AuthModule {}

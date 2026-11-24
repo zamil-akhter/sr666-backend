@@ -263,3 +263,45 @@ export const SessionByIdSwagger = () => {
     InternalServerErrorSwagger(),
   );
 };
+
+/**
+ * Swagger documentation decorator for revoking/logging out a particular session/device.
+ */
+export const RevokeSessionSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiParam({
+      name: 'id',
+      description: 'MongoDB ObjectId of the session to log out.',
+      example: '6770a1b2c3d4e5f60718293a',
+    }),
+    ApiOperation({
+      summary: 'Logout from a particular device/session',
+      description: 'Revokes the specified active session belonging to the authenticated user so its JWT token can no longer be used.',
+    }),
+    ApiOkResponse({
+      description: messages.SESSION_REVOKED_SUCCESSFULLY,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.SESSION_REVOKED_SUCCESSFULLY,
+          data: {
+            id: '6770a1b2c3d4e5f60718293a',
+            isCurrentDevice: false,
+          },
+        },
+      },
+    }),
+    ApiBadRequestResponse({
+      description: messages.SESSION_NOT_FOUND,
+      schema: {
+        example: {
+          statusCode: 400,
+          message: messages.SESSION_NOT_FOUND,
+        },
+      },
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};

@@ -4,10 +4,13 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Request } from 'express';
+import { Types } from 'mongoose';
 import type { Model } from 'mongoose';
 import { IS_PUBLIC_KEY } from 'src/common/decorators/public.decorator';
 import type { RegisterAsEnum, RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
+import { UserSession } from 'src/schemas/user-session.schema';
+import type { UserSessionDocument } from 'src/schemas/user-session.schema';
 import { User } from 'src/schemas/user.schema';
 import type { UserDocument } from 'src/schemas/user.schema';
 
@@ -31,6 +34,7 @@ export interface AuthenticatedRequest extends Request {
 export class AuthGuard implements CanActivate {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(UserSession.name) private readonly userSessionModel: Model<UserSessionDocument>,
     private readonly jwtService: JwtService,
     private readonly reflector: Reflector,
   ) {}
@@ -47,7 +51,8 @@ export class AuthGuard implements CanActivate {
           const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
           if (payload?.sub) {
             const user = await this.userModel.findById(payload.sub).exec();
-            if (user) {
+            const isSessionValid = await this.isSessionActive(payload.sessionId, payload.sub);
+            if (user && isSessionValid) {
               request.user = user;
               request.sessionId = payload.sessionId;
             }
@@ -83,6 +88,14 @@ export class AuthGuard implements CanActivate {
         });
       }
 
+      const isSessionValid = await this.isSessionActive(payload.sessionId, payload.sub);
+      if (!isSessionValid) {
+        throw new UnauthorizedException({
+          statusCode: 401,
+          message: messages.INVALID_OR_EXPIRED_TOKEN,
+        });
+      }
+
       request.user = user;
       request.sessionId = payload.sessionId;
       return true;
@@ -109,5 +122,28 @@ export class AuthGuard implements CanActivate {
     }
 
     return token.trim();
+  }
+
+  private async isSessionActive(sessionId: string | undefined, userId: string): Promise<boolean> {
+    // Allow legacy JWT tokens issued before session tracking was introduced.
+    if (!sessionId) {
+      return true;
+    }
+
+    if (!Types.ObjectId.isValid(sessionId)) {
+      return false;
+    }
+
+    const activeSession = await this.userSessionModel
+      .exists({
+        _id: new Types.ObjectId(sessionId),
+        userId: new Types.ObjectId(userId),
+        isActive: true,
+        revokedAt: { $exists: false },
+        expiresAt: { $gt: new Date() },
+      })
+      .exec();
+
+    return Boolean(activeSession);
   }
 }

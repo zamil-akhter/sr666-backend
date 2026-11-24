@@ -257,6 +257,44 @@ export class AuthService {
     };
   }
 
+  async revokeSession(userId: string, sessionId: string, currentSessionId?: string): Promise<ServiceResponse<{ id: string; isCurrentDevice: boolean }>> {
+    if (!Types.ObjectId.isValid(sessionId)) {
+      return { success: false, message: messages.SESSION_NOT_FOUND };
+    }
+
+    const updated = await this.userSessionModel
+      .findOneAndUpdate(
+        {
+          _id: new Types.ObjectId(sessionId),
+          userId: new Types.ObjectId(userId),
+          isActive: true,
+          revokedAt: { $exists: false },
+        },
+        {
+          $set: {
+            isActive: false,
+            revokedAt: new Date(),
+            revokeReason: 'user_logout',
+          },
+        },
+        { new: true },
+      )
+      .exec();
+
+    if (!updated) {
+      return { success: false, message: messages.SESSION_NOT_FOUND };
+    }
+
+    return {
+      success: true,
+      message: messages.SESSION_REVOKED_SUCCESSFULLY,
+      data: {
+        id: updated._id.toString(),
+        isCurrentDevice: Boolean(currentSessionId && updated._id.toString() === currentSessionId),
+      },
+    };
+  }
+
   private async createSession(userId: Types.ObjectId, req?: Request): Promise<UserSessionDocument> {
     const parsedMetadata = parseSessionMetadata(req);
     const metadata = await enrichSessionGeo(parsedMetadata);

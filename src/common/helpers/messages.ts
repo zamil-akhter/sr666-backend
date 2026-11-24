@@ -20,6 +20,7 @@ export const messages = {
   USER_UPDATED_SUCCESSFULLY: 'User updated successfully',
   SESSIONS_FETCHED_SUCCESSFULLY: 'Sessions fetched successfully',
   SESSION_FETCHED_SUCCESSFULLY: 'Session fetched successfully',
+  SESSION_REVOKED_SUCCESSFULLY: 'Device logged out successfully',
   SESSION_NOT_FOUND: 'Session not found',
   USER_NOT_FOUND: 'User not found',
   DOB_ALREADY_SET: 'Date of birth cannot be changed once set',

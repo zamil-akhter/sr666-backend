@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import type { AuthenticatedRequest } from 'src/common/guards/auth.guard';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { AuthService } from './auth.service';
-import { AuthTag, LoginSwagger, RegisterSwagger, SessionByIdSwagger, SessionsSwagger } from './auth.swagger';
+import { AuthTag, LoginSwagger, RegisterSwagger, RevokeSessionSwagger, SessionByIdSwagger, SessionsSwagger } from './auth.swagger';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -82,6 +82,23 @@ export class AuthController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getSessionById:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete('sessions/:id')
+  @UseGuards(AuthGuard)
+  @RevokeSessionSwagger()
+  async revokeSession(@Param('id') id: string, @Req() req: AuthenticatedRequest, @Res() res: Response) {
+    try {
+      const result = await this.authService.revokeSession(req.user._id.toString(), id, req.sessionId);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in revokeSession:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }
