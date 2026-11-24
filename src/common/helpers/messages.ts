@@ -19,6 +19,8 @@ export const messages = {
   USERS_FETCHED_SUCCESSFULLY: 'Users fetched successfully',
   USER_UPDATED_SUCCESSFULLY: 'User updated successfully',
   SESSIONS_FETCHED_SUCCESSFULLY: 'Sessions fetched successfully',
+  SESSION_FETCHED_SUCCESSFULLY: 'Session fetched successfully',
+  SESSION_NOT_FOUND: 'Session not found',
   USER_NOT_FOUND: 'User not found',
   DOB_ALREADY_SET: 'Date of birth cannot be changed once set',
   AGE_RESTRICTION: 'You must be at least 18 years old',

@@ -234,6 +234,29 @@ export class AuthService {
     };
   }
 
+  async getSessionById(userId: string, sessionId: string, currentSessionId?: string): Promise<ServiceResponse<SafeSessionResponse>> {
+    if (!Types.ObjectId.isValid(sessionId)) {
+      return { success: false, message: messages.SESSION_NOT_FOUND };
+    }
+
+    const session = await this.userSessionModel
+      .findOne({
+        _id: new Types.ObjectId(sessionId),
+        userId: new Types.ObjectId(userId),
+      })
+      .exec();
+
+    if (!session) {
+      return { success: false, message: messages.SESSION_NOT_FOUND };
+    }
+
+    return {
+      success: true,
+      message: messages.SESSION_FETCHED_SUCCESSFULLY,
+      data: this.toSafeSession(session, currentSessionId),
+    };
+  }
+
   private async createSession(userId: Types.ObjectId, req?: Request): Promise<UserSessionDocument> {
     const parsedMetadata = parseSessionMetadata(req);
     const metadata = await enrichSessionGeo(parsedMetadata);

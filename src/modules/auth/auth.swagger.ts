@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { messages } from 'src/common/helpers/messages';
 import { InternalServerErrorSwagger, UnauthorizedSwagger } from 'src/common/helpers/utility';
 
@@ -199,6 +199,63 @@ export const SessionsSwagger = () => {
               updatedAt: '2026-12-29T01:05:00.000Z',
             },
           ],
+        },
+      },
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};
+
+/**
+ * Swagger documentation decorator for fetching a particular session by ID.
+ */
+export const SessionByIdSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiParam({
+      name: 'id',
+      description: 'MongoDB ObjectId of the session.',
+      example: '6770a1b2c3d4e5f60718293a',
+    }),
+    ApiOperation({
+      summary: 'Get particular session details',
+      description: 'Returns full metadata for a specific session belonging to the authenticated user.',
+    }),
+    ApiOkResponse({
+      description: messages.SESSION_FETCHED_SUCCESSFULLY,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.SESSION_FETCHED_SUCCESSFULLY,
+          data: {
+            id: '6770a1b2c3d4e5f60718293a',
+            userId: '676f1c2e9a4b8f1d2c3e4f5a',
+            deviceType: 'DESKTOP',
+            browserName: 'Chrome',
+            browserVersion: '159.0.0.0',
+            browserEngine: 'Blink',
+            operatingSystem: 'Windows',
+            osVersion: '10/11',
+            language: 'en-GB',
+            ipAddress: '127.0.0.1',
+            loginAt: '2026-12-29T01:00:00.000Z',
+            lastActiveAt: '2026-12-29T01:05:00.000Z',
+            expiresAt: '2027-12-29T01:00:00.000Z',
+            isActive: true,
+            isCurrentDevice: true,
+            createdAt: '2026-12-29T01:00:00.000Z',
+            updatedAt: '2026-12-29T01:05:00.000Z',
+          },
+        },
+      },
+    }),
+    ApiBadRequestResponse({
+      description: messages.SESSION_NOT_FOUND,
+      schema: {
+        example: {
+          statusCode: 400,
+          message: messages.SESSION_NOT_FOUND,
         },
       },
     }),
