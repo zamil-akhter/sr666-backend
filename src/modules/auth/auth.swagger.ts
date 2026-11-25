@@ -305,3 +305,30 @@ export const RevokeSessionSwagger = () => {
     InternalServerErrorSwagger(),
   );
 };
+
+/**
+ * Swagger documentation decorator for revoking/logging out all active sessions/devices.
+ */
+export const RevokeAllSessionsSwagger = () => {
+  return applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Logout from all devices/sessions',
+      description: 'Revokes all active sessions belonging to the authenticated user so every issued JWT token stops working immediately.',
+    }),
+    ApiOkResponse({
+      description: messages.ALL_SESSIONS_REVOKED_SUCCESSFULLY,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.ALL_SESSIONS_REVOKED_SUCCESSFULLY,
+          data: {
+            revokedCount: 3,
+          },
+        },
+      },
+    }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+};

@@ -5,7 +5,7 @@ import type { AuthenticatedRequest } from 'src/common/guards/auth.guard';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { AuthService } from './auth.service';
-import { AuthTag, LoginSwagger, RegisterSwagger, RevokeSessionSwagger, SessionByIdSwagger, SessionsSwagger } from './auth.swagger';
+import { AuthTag, LoginSwagger, RegisterSwagger, RevokeAllSessionsSwagger, RevokeSessionSwagger, SessionByIdSwagger, SessionsSwagger } from './auth.swagger';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -82,6 +82,23 @@ export class AuthController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getSessionById:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete('sessions')
+  @UseGuards(AuthGuard)
+  @RevokeAllSessionsSwagger()
+  async revokeAllSessions(@Req() req: AuthenticatedRequest, @Res() res: Response) {
+    try {
+      const result = await this.authService.revokeAllSessions(req.user._id.toString());
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in revokeAllSessions:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

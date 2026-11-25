@@ -295,6 +295,33 @@ export class AuthService {
     };
   }
 
+  async revokeAllSessions(userId: string): Promise<ServiceResponse<{ revokedCount: number }>> {
+    const result = await this.userSessionModel
+      .updateMany(
+        {
+          userId: new Types.ObjectId(userId),
+          isActive: true,
+          revokedAt: { $exists: false },
+        },
+        {
+          $set: {
+            isActive: false,
+            revokedAt: new Date(),
+            revokeReason: 'user_logout_all',
+          },
+        },
+      )
+      .exec();
+
+    return {
+      success: true,
+      message: messages.ALL_SESSIONS_REVOKED_SUCCESSFULLY,
+      data: {
+        revokedCount: result.modifiedCount,
+      },
+    };
+  }
+
   private async createSession(userId: Types.ObjectId, req?: Request): Promise<UserSessionDocument> {
     const parsedMetadata = parseSessionMetadata(req);
     const metadata = await enrichSessionGeo(parsedMetadata);
