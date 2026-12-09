@@ -1,0 +1,43 @@
+import { applyDecorators } from '@nestjs/common';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { messages } from 'src/common/helpers/messages';
+import { InternalServerErrorSwagger, UnauthorizedSwagger } from 'src/common/helpers/utility';
+
+export const FeedbackTag = () => applyDecorators(ApiTags('Feedback'));
+
+export const UploadFeedbackAttachmentSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Upload feedback attachment',
+      description: 'Uploads a PNG/JPG/JPEG image (max 10MB) or MP4 video (max 20MB) and returns attachment metadata for POST /feedback.',
+    }),
+    ApiConsumes('multipart/form-data'),
+    ApiBody({
+      schema: {
+        type: 'object',
+        properties: {
+          file: { type: 'string', format: 'binary' },
+        },
+        required: ['file'],
+      },
+    }),
+    ApiOkResponse({
+      description: messages.FEEDBACK_UPLOADED_SUCCESSFULLY,
+      schema: {
+        example: {
+          statusCode: 200,
+          message: messages.FEEDBACK_UPLOADED_SUCCESSFULLY,
+          data: {
+            url: '/uploads/feedback/1765260000000-ab12cd34.png',
+            kind: 'IMAGE',
+            name: 'screenshot.png',
+            sizeBytes: 245120,
+          },
+        },
+      },
+    }),
+    ApiBadRequestResponse({ description: messages.FEEDBACK_ATTACHMENT_INVALID_TYPE }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

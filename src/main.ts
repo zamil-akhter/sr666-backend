@@ -1,7 +1,9 @@
 import { BadRequestException, Logger, ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { getConnectionToken } from '@nestjs/mongoose';
+import { join } from 'node:path';
 import { ConnectionStates } from 'mongoose';
 import type { Connection } from 'mongoose';
 import { AppModule } from './app.module';
@@ -52,10 +54,11 @@ async function assertDatabaseConnected(connection: Connection): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const connection = app.get<Connection>(getConnectionToken());
 
   await assertDatabaseConnected(connection);
+  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads/' });
 
   app.useGlobalPipes(
     new ValidationPipe({
