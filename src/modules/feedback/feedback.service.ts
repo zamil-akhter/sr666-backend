@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { unlink } from 'node:fs/promises';
 import { Types } from 'mongoose';
-import type { Model } from 'mongoose';
+import type { Model, QueryFilter } from 'mongoose';
 import { FeedbackAttachmentKindEnum, FeedbackStatusEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { ServiceResponse } from 'src/modules/auth/auth.service';
 import { RewardFeedback } from 'src/schemas/reward-feedback.schema';
 import type { RewardFeedbackDocument } from 'src/schemas/reward-feedback.schema';
-import type { CreateFeedbackDto } from './dto/feedback.dto';
+import type { CreateFeedbackDto, GetMyFeedbacksQueryDto } from './dto/feedback.dto';
 
 export interface UploadedFeedbackFile {
   originalname: string;
@@ -39,6 +39,15 @@ export interface FeedbackResponse {
   reviewedBy?: string;
   createdAt?: Date;
   updatedAt?: Date;
+}
+
+export interface PaginatedFeedbacksData {
+  items: FeedbackResponse[];
+  pagination: {
+    limit: number;
+    nextCursor: string | null;
+    hasNextPage: boolean;
+  };
 }
 
 export const FEEDBACK_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -99,6 +108,40 @@ export class FeedbackService {
       success: true,
       message: messages.FEEDBACK_CREATED_SUCCESSFULLY,
       data: this.toFeedbackResponse(doc),
+    };
+  }
+
+  async getMyFeedbacks(userId: string, query: GetMyFeedbacksQueryDto): Promise<ServiceResponse<PaginatedFeedbacksData>> {
+    const limit = query.limit ?? 20;
+    const filter: QueryFilter<RewardFeedbackDocument> = {
+      userId: new Types.ObjectId(userId),
+    };
+
+    if (query.cursor) {
+      filter._id = { $lt: new Types.ObjectId(query.cursor) };
+    }
+
+    if (query.status) {
+      filter.status = query.status;
+    }
+
+    const docs = await this.feedbackModel
+      .find(filter)
+      .sort({ _id: -1 })
+      .limit(limit + 1)
+      .exec();
+
+    const hasNextPage = docs.length > limit;
+    const pageDocs = hasNextPage ? docs.slice(0, limit) : docs;
+    const nextCursor = hasNextPage && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1]._id.toString() : null;
+
+    return {
+      success: true,
+      message: messages.FEEDBACKS_FETCHED_SUCCESSFULLY,
+      data: {
+        items: pageDocs.map((doc) => this.toFeedbackResponse(doc)),
+        pagination: { limit, nextCursor, hasNextPage },
+      },
     };
   }
 

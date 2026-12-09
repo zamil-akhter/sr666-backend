@@ -51,3 +51,12 @@ export const CreateFeedbackSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetMyFeedbacksSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'List my feedbacks', description: 'Returns the authenticated user feedback history using cursor-based pagination.' }),
+    ApiOkResponse({ description: messages.FEEDBACKS_FETCHED_SUCCESSFULLY }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
