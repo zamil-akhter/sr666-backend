@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Post, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { mkdirSync } from 'node:fs';
@@ -6,13 +6,15 @@ import { extname, join } from 'node:path';
 import { diskStorage } from 'multer';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
+import type { AuthenticatedRequest } from 'src/common/guards/auth.guard';
 import { RolesGuard } from 'src/common/guards/role.guard';
 import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
+import { CreateFeedbackDto } from './dto/feedback.dto';
 import { ALLOWED_IMAGE_MIME_TYPES, ALLOWED_VIDEO_MIME_TYPES, FEEDBACK_VIDEO_MAX_BYTES, FeedbackService } from './feedback.service';
 import type { UploadedFeedbackFile } from './feedback.service';
-import { FeedbackTag, UploadFeedbackAttachmentSwagger } from './feedback.swagger';
+import { CreateFeedbackSwagger, FeedbackTag, UploadFeedbackAttachmentSwagger } from './feedback.swagger';
 
 const FEEDBACK_UPLOAD_DIR = join(process.cwd(), 'uploads', 'feedback');
 mkdirSync(FEEDBACK_UPLOAD_DIR, { recursive: true });
@@ -62,6 +64,24 @@ export class FeedbackController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in uploadAttachment:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Post()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.USER, RoleEnum.ADMIN)
+  @CreateFeedbackSwagger()
+  async createFeedback(@Req() req: AuthenticatedRequest, @Body() dto: CreateFeedbackDto, @Res() res: Response) {
+    try {
+      const result = await this.feedbackService.createFeedback(req.user._id.toString(), dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in createFeedback:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { FeedbackAttachmentKindEnum } from 'src/common/helpers/enum';
+import { InjectModel } from '@nestjs/mongoose';
+import { unlink } from 'node:fs/promises';
+import { Types } from 'mongoose';
+import type { Model } from 'mongoose';
+import { FeedbackAttachmentKindEnum, FeedbackStatusEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { ServiceResponse } from 'src/modules/auth/auth.service';
-import { unlink } from 'node:fs/promises';
+import { RewardFeedback } from 'src/schemas/reward-feedback.schema';
+import type { RewardFeedbackDocument } from 'src/schemas/reward-feedback.schema';
+import type { CreateFeedbackDto } from './dto/feedback.dto';
 
 export interface UploadedFeedbackFile {
   originalname: string;
@@ -19,6 +25,22 @@ export interface FeedbackAttachmentResponse {
   sizeBytes: number;
 }
 
+export interface FeedbackResponse {
+  id: string;
+  userId: string;
+  type: string;
+  content: string;
+  attachments: FeedbackAttachmentResponse[];
+  status: FeedbackStatusEnum;
+  rewardAmount: string;
+  isRewardClaimed: boolean;
+  claimedAt?: Date;
+  adminNote?: string;
+  reviewedBy?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
 export const FEEDBACK_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const FEEDBACK_VIDEO_MAX_BYTES = 20 * 1024 * 1024;
 export const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg']);
@@ -29,6 +51,8 @@ export const ALLOWED_VIDEO_MIME_TYPES = new Set(['video/mp4']);
  */
 @Injectable()
 export class FeedbackService {
+  constructor(@InjectModel(RewardFeedback.name) private readonly feedbackModel: Model<RewardFeedbackDocument>) {}
+
   async processUploadedAttachment(file: UploadedFeedbackFile | undefined): Promise<ServiceResponse<FeedbackAttachmentResponse>> {
     if (!file) {
       return { success: false, message: messages.FEEDBACK_ATTACHMENT_REQUIRED };
@@ -57,6 +81,43 @@ export class FeedbackService {
         name: file.originalname,
         sizeBytes: file.size,
       },
+    };
+  }
+
+  async createFeedback(userId: string, dto: CreateFeedbackDto): Promise<ServiceResponse<FeedbackResponse>> {
+    const doc = await this.feedbackModel.create({
+      userId: new Types.ObjectId(userId),
+      type: dto.type,
+      content: dto.content.trim(),
+      attachments: dto.attachments ?? [],
+      status: FeedbackStatusEnum.PENDING,
+      rewardAmount: Types.Decimal128.fromString('0'),
+      isRewardClaimed: false,
+    });
+
+    return {
+      success: true,
+      message: messages.FEEDBACK_CREATED_SUCCESSFULLY,
+      data: this.toFeedbackResponse(doc),
+    };
+  }
+
+  toFeedbackResponse(doc: RewardFeedbackDocument): FeedbackResponse {
+    const timestamps = doc as unknown as { createdAt?: Date; updatedAt?: Date };
+    return {
+      id: doc._id.toString(),
+      userId: doc.userId.toString(),
+      type: doc.type,
+      content: doc.content,
+      attachments: doc.attachments ?? [],
+      status: doc.status,
+      rewardAmount: doc.rewardAmount ? doc.rewardAmount.toString() : '0',
+      isRewardClaimed: doc.isRewardClaimed,
+      claimedAt: doc.claimedAt,
+      adminNote: doc.adminNote,
+      reviewedBy: doc.reviewedBy ? doc.reviewedBy.toString() : undefined,
+      createdAt: timestamps.createdAt,
+      updatedAt: timestamps.updatedAt,
     };
   }
 }

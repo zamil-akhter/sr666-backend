@@ -41,3 +41,13 @@ export const UploadFeedbackAttachmentSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const CreateFeedbackSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Submit feedback', description: 'Creates a new feedback entry for the authenticated user with optional uploaded attachments.' }),
+    ApiOkResponse({ description: messages.FEEDBACK_CREATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: 'Validation failed' }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
