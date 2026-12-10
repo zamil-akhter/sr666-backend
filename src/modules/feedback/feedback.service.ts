@@ -3,11 +3,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { unlink } from 'node:fs/promises';
 import { Types } from 'mongoose';
 import type { Model, QueryFilter } from 'mongoose';
-import { FeedbackAttachmentKindEnum, FeedbackStatusEnum } from 'src/common/helpers/enum';
+import { FeedbackAttachmentKindEnum, FeedbackStatusEnum, TransactionDirectionEnum, TransactionStatusEnum, TransactionTypeEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { ServiceResponse } from 'src/modules/auth/auth.service';
 import { RewardFeedback } from 'src/schemas/reward-feedback.schema';
 import type { RewardFeedbackDocument } from 'src/schemas/reward-feedback.schema';
+import { Transaction } from 'src/schemas/transaction.schema';
+import type { TransactionDocument } from 'src/schemas/transaction.schema';
+import { Wallet } from 'src/schemas/wallet.schema';
+import type { WalletDocument } from 'src/schemas/wallet.schema';
 import type { CreateFeedbackDto, GetMyFeedbacksQueryDto } from './dto/feedback.dto';
 
 export interface UploadedFeedbackFile {
@@ -50,6 +54,13 @@ export interface PaginatedFeedbacksData {
   };
 }
 
+export interface ClaimFeedbackRewardResponse {
+  feedback: FeedbackResponse;
+  creditedAmount: string;
+  availableBalance: string;
+  transactionReferenceId: string;
+}
+
 export const FEEDBACK_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const FEEDBACK_VIDEO_MAX_BYTES = 20 * 1024 * 1024;
 export const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg']);
@@ -60,7 +71,11 @@ export const ALLOWED_VIDEO_MIME_TYPES = new Set(['video/mp4']);
  */
 @Injectable()
 export class FeedbackService {
-  constructor(@InjectModel(RewardFeedback.name) private readonly feedbackModel: Model<RewardFeedbackDocument>) {}
+  constructor(
+    @InjectModel(RewardFeedback.name) private readonly feedbackModel: Model<RewardFeedbackDocument>,
+    @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
+    @InjectModel(Transaction.name) private readonly transactionModel: Model<TransactionDocument>,
+  ) {}
 
   async processUploadedAttachment(file: UploadedFeedbackFile | undefined): Promise<ServiceResponse<FeedbackAttachmentResponse>> {
     if (!file) {
@@ -165,6 +180,96 @@ export class FeedbackService {
       success: true,
       message: messages.FEEDBACK_FETCHED_SUCCESSFULLY,
       data: this.toFeedbackResponse(doc),
+    };
+  }
+
+  async claimFeedbackReward(userId: string, feedbackId: string): Promise<ServiceResponse<ClaimFeedbackRewardResponse>> {
+    if (!Types.ObjectId.isValid(feedbackId)) {
+      return { success: false, message: messages.INVALID_FEEDBACK_ID };
+    }
+
+    const userObjectId = new Types.ObjectId(userId);
+    const feedbackObjectId = new Types.ObjectId(feedbackId);
+    const existing = await this.feedbackModel.findOne({ _id: feedbackObjectId, userId: userObjectId }).exec();
+
+    if (!existing) {
+      return { success: false, message: messages.FEEDBACK_NOT_FOUND };
+    }
+    if (existing.status !== FeedbackStatusEnum.ADOPTED) {
+      return { success: false, message: messages.FEEDBACK_NOT_ADOPTED };
+    }
+    if (existing.isRewardClaimed) {
+      return { success: false, message: messages.FEEDBACK_REWARD_ALREADY_CLAIMED };
+    }
+
+    const rewardNumeric = Number(existing.rewardAmount?.toString() ?? '0');
+    if (!Number.isFinite(rewardNumeric) || rewardNumeric <= 0) {
+      return { success: false, message: messages.FEEDBACK_NO_REWARD_AMOUNT };
+    }
+
+    // Atomically mark claimed first to prevent double-claiming under concurrent requests.
+    const claimed = await this.feedbackModel
+      .findOneAndUpdate(
+        {
+          _id: feedbackObjectId,
+          userId: userObjectId,
+          status: FeedbackStatusEnum.ADOPTED,
+          isRewardClaimed: false,
+        },
+        {
+          $set: {
+            isRewardClaimed: true,
+            claimedAt: new Date(),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .exec();
+
+    if (!claimed) {
+      return { success: false, message: messages.FEEDBACK_REWARD_ALREADY_CLAIMED };
+    }
+
+    const wallet = await this.walletModel
+      .findOneAndUpdate(
+        { userId: userObjectId },
+        {
+          $setOnInsert: { userId: userObjectId },
+          $inc: {
+            availableBalance: existing.rewardAmount,
+            totalBonusClaimed: existing.rewardAmount,
+          },
+        },
+        { returnDocument: 'after', upsert: true },
+      )
+      .exec();
+
+    const balanceAfter = Number(wallet.availableBalance.toString());
+    const balanceBefore = Math.max(0, Number((balanceAfter - rewardNumeric).toFixed(2)));
+    const referenceId = `FB-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+    await this.transactionModel.create({
+      userId: userObjectId,
+      referenceId,
+      type: TransactionTypeEnum.FEEDBACK_REWARD,
+      direction: TransactionDirectionEnum.CREDIT,
+      amount: existing.rewardAmount,
+      balanceBefore: Types.Decimal128.fromString(balanceBefore.toFixed(2)),
+      balanceAfter: wallet.availableBalance,
+      status: TransactionStatusEnum.COMPLETED,
+      relatedId: claimed._id,
+      remark: 'Reward feedback claim credited',
+    });
+
+    return {
+      success: true,
+      message: messages.FEEDBACK_REWARD_CLAIMED_SUCCESSFULLY,
+      data: {
+        feedback: this.toFeedbackResponse(claimed),
+        creditedAmount: existing.rewardAmount.toString(),
+        availableBalance: wallet.availableBalance.toString(),
+        transactionReferenceId: referenceId,
+      },
     };
   }
 

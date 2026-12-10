@@ -70,3 +70,16 @@ export const GetMyFeedbackByIdSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const ClaimFeedbackRewardSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Claim adopted feedback reward',
+      description: 'Atomically credits an ADOPTED feedback reward to the user wallet and writes a FEEDBACK_REWARD transaction.',
+    }),
+    ApiOkResponse({ description: messages.FEEDBACK_REWARD_CLAIMED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FEEDBACK_NOT_ADOPTED }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
