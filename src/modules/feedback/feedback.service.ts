@@ -145,6 +145,29 @@ export class FeedbackService {
     };
   }
 
+  async getMyFeedbackById(userId: string, feedbackId: string): Promise<ServiceResponse<FeedbackResponse>> {
+    if (!Types.ObjectId.isValid(feedbackId)) {
+      return { success: false, message: messages.INVALID_FEEDBACK_ID };
+    }
+
+    const doc = await this.feedbackModel
+      .findOne({
+        _id: new Types.ObjectId(feedbackId),
+        userId: new Types.ObjectId(userId),
+      })
+      .exec();
+
+    if (!doc) {
+      return { success: false, message: messages.FEEDBACK_NOT_FOUND };
+    }
+
+    return {
+      success: true,
+      message: messages.FEEDBACK_FETCHED_SUCCESSFULLY,
+      data: this.toFeedbackResponse(doc),
+    };
+  }
+
   toFeedbackResponse(doc: RewardFeedbackDocument): FeedbackResponse {
     const timestamps = doc as unknown as { createdAt?: Date; updatedAt?: Date };
     return {

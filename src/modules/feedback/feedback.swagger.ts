@@ -60,3 +60,13 @@ export const GetMyFeedbacksSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetMyFeedbackByIdSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get feedback detail', description: 'Returns a single feedback record owned by the authenticated user.' }),
+    ApiOkResponse({ description: messages.FEEDBACK_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FEEDBACK_NOT_FOUND }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

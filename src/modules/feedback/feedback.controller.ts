@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { mkdirSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { CreateFeedbackDto, GetMyFeedbacksQueryDto } from './dto/feedback.dto';
 import { ALLOWED_IMAGE_MIME_TYPES, ALLOWED_VIDEO_MIME_TYPES, FEEDBACK_VIDEO_MAX_BYTES, FeedbackService } from './feedback.service';
 import type { UploadedFeedbackFile } from './feedback.service';
-import { CreateFeedbackSwagger, FeedbackTag, GetMyFeedbacksSwagger, UploadFeedbackAttachmentSwagger } from './feedback.swagger';
+import { CreateFeedbackSwagger, FeedbackTag, GetMyFeedbackByIdSwagger, GetMyFeedbacksSwagger, UploadFeedbackAttachmentSwagger } from './feedback.swagger';
 
 const FEEDBACK_UPLOAD_DIR = join(process.cwd(), 'uploads', 'feedback');
 mkdirSync(FEEDBACK_UPLOAD_DIR, { recursive: true });
@@ -100,6 +100,24 @@ export class FeedbackController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getMyFeedbacks:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get(':id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.USER, RoleEnum.ADMIN)
+  @GetMyFeedbackByIdSwagger()
+  async getMyFeedbackById(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.feedbackService.getMyFeedbackById(req.user._id.toString(), id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getMyFeedbackById:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }
