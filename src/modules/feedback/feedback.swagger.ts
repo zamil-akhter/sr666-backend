@@ -83,3 +83,16 @@ export const ClaimFeedbackRewardSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const DeleteFeedbackSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Delete pending feedback',
+      description: 'Allows the authenticated user to delete their own feedback only while its status is PENDING.',
+    }),
+    ApiOkResponse({ description: messages.FEEDBACK_DELETED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FEEDBACK_DELETE_PENDING_ONLY }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

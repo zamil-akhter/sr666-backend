@@ -273,6 +273,31 @@ export class FeedbackService {
     };
   }
 
+  async deleteMyFeedback(userId: string, feedbackId: string): Promise<ServiceResponse<undefined>> {
+    if (!Types.ObjectId.isValid(feedbackId)) {
+      return { success: false, message: messages.INVALID_FEEDBACK_ID };
+    }
+
+    const userObjectId = new Types.ObjectId(userId);
+    const feedbackObjectId = new Types.ObjectId(feedbackId);
+    const existing = await this.feedbackModel.findOne({ _id: feedbackObjectId, userId: userObjectId }).exec();
+
+    if (!existing) {
+      return { success: false, message: messages.FEEDBACK_NOT_FOUND };
+    }
+
+    if (existing.status !== FeedbackStatusEnum.PENDING) {
+      return { success: false, message: messages.FEEDBACK_DELETE_PENDING_ONLY };
+    }
+
+    await this.feedbackModel.deleteOne({ _id: feedbackObjectId, userId: userObjectId }).exec();
+
+    return {
+      success: true,
+      message: messages.FEEDBACK_DELETED_SUCCESSFULLY,
+    };
+  }
+
   toFeedbackResponse(doc: RewardFeedbackDocument): FeedbackResponse {
     const timestamps = doc as unknown as { createdAt?: Date; updatedAt?: Date };
     return {
