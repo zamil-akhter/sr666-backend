@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
@@ -8,7 +8,7 @@ import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminService } from './admin.service';
-import { AdminLoginSwagger, AdminTag, GetAdminFeedbacksSwagger, GetUsersSwagger } from './admin.swagger';
+import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetUsersSwagger } from './admin.swagger';
 import { GetAdminFeedbacksQueryDto } from './dto/admin-feedback.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 
@@ -71,6 +71,24 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getFeedbacks:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('feedbacks/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminFeedbackByIdSwagger()
+  async getFeedbackById(@Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminService.getFeedbackById(id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getFeedbackById:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

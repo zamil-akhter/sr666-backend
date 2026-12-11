@@ -137,3 +137,14 @@ export const GetAdminFeedbacksSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetAdminFeedbackByIdSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get feedback detail (Admin only)', description: 'Returns a single feedback submission along with user and reviewer summaries.' }),
+    ApiOkResponse({ description: messages.FEEDBACK_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FEEDBACK_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

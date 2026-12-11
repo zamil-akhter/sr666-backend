@@ -194,6 +194,28 @@ export class AdminService {
     };
   }
 
+  async getFeedbackById(feedbackId: string): Promise<ServiceResponse<AdminFeedbackResponse>> {
+    if (!Types.ObjectId.isValid(feedbackId)) {
+      return { success: false, message: messages.INVALID_FEEDBACK_ID };
+    }
+
+    const doc = await this.feedbackModel
+      .findById(new Types.ObjectId(feedbackId))
+      .populate('userId', 'accountId countryCode phoneNumber email nickName')
+      .populate('reviewedBy', 'accountId countryCode phoneNumber email nickName')
+      .exec();
+
+    if (!doc) {
+      return { success: false, message: messages.FEEDBACK_NOT_FOUND };
+    }
+
+    return {
+      success: true,
+      message: messages.FEEDBACK_FETCHED_SUCCESSFULLY,
+      data: this.toAdminFeedback(doc),
+    };
+  }
+
   private toUserSummary(value: unknown): AdminFeedbackUserSummary | undefined {
     if (!value || typeof value !== 'object' || !('_id' in value)) {
       return undefined;
