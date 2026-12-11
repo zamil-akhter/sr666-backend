@@ -127,3 +127,13 @@ export const GetUsersSwagger = () => {
     InternalServerErrorSwagger(),
   );
 };
+
+export const GetAdminFeedbacksSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'List all feedbacks (Admin only)', description: 'Returns user feedback submissions with cursor pagination and status/type/search filters.' }),
+    ApiOkResponse({ description: messages.FEEDBACKS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

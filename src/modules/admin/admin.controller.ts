@@ -8,7 +8,8 @@ import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminService } from './admin.service';
-import { AdminLoginSwagger, AdminTag, GetUsersSwagger } from './admin.swagger';
+import { AdminLoginSwagger, AdminTag, GetAdminFeedbacksSwagger, GetUsersSwagger } from './admin.swagger';
+import { GetAdminFeedbacksQueryDto } from './dto/admin-feedback.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 
 /**
@@ -52,6 +53,24 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getUsers:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('feedbacks')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminFeedbacksSwagger()
+  async getFeedbacks(@Query() query: GetAdminFeedbacksQueryDto, @Res() res: Response) {
+    try {
+      const result = await this.adminService.getFeedbacks(query);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getFeedbacks:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

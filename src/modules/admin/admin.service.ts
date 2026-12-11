@@ -4,12 +4,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import { Types } from 'mongoose';
 import type { Model, QueryFilter } from 'mongoose';
-import { DisplayNamePreferenceEnum, RegisterAsEnum, RoleEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
+import { DisplayNamePreferenceEnum, FeedbackStatusEnum, RegisterAsEnum, RoleEnum, ThemePreferenceEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import type { RegisterData, SafeUserResponse, ServiceResponse } from 'src/modules/auth/auth.service';
 import type { LoginDto } from 'src/modules/auth/dto/login.dto';
+import { RewardFeedback } from 'src/schemas/reward-feedback.schema';
+import type { RewardFeedbackDocument } from 'src/schemas/reward-feedback.schema';
 import { User } from 'src/schemas/user.schema';
 import type { UserDocument } from 'src/schemas/user.schema';
+import type { GetAdminFeedbacksQueryDto } from './dto/admin-feedback.dto';
 import type { GetUsersQueryDto } from './dto/get-users-query.dto';
 
 export interface CursorPaginationMeta {
@@ -20,6 +23,38 @@ export interface CursorPaginationMeta {
 
 export interface PaginatedUsersData {
   items: SafeUserResponse[];
+  pagination: CursorPaginationMeta;
+}
+
+export interface AdminFeedbackUserSummary {
+  id: string;
+  accountId?: string;
+  countryCode?: string;
+  phoneNumber?: string;
+  email?: string;
+  nickName?: string;
+}
+
+export interface AdminFeedbackResponse {
+  id: string;
+  userId: string;
+  user?: AdminFeedbackUserSummary;
+  type: string;
+  content: string;
+  attachments: RewardFeedbackDocument['attachments'];
+  status: FeedbackStatusEnum;
+  rewardAmount: string;
+  isRewardClaimed: boolean;
+  claimedAt?: Date;
+  adminNote?: string;
+  reviewedBy?: string;
+  reviewer?: AdminFeedbackUserSummary;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface PaginatedAdminFeedbacksData {
+  items: AdminFeedbackResponse[];
   pagination: CursorPaginationMeta;
 }
 
@@ -34,6 +69,7 @@ function escapeRegex(value: string): string {
 export class AdminService {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(RewardFeedback.name) private readonly feedbackModel: Model<RewardFeedbackDocument>,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -115,6 +151,84 @@ export class AdminService {
           hasNextPage,
         },
       },
+    };
+  }
+
+  async getFeedbacks(query: GetAdminFeedbacksQueryDto): Promise<ServiceResponse<PaginatedAdminFeedbacksData>> {
+    const limit = query.limit ?? 20;
+    const filter: QueryFilter<RewardFeedbackDocument> = {};
+
+    if (query.cursor) {
+      filter._id = { $lt: new Types.ObjectId(query.cursor) };
+    }
+    if (query.status) {
+      filter.status = query.status;
+    }
+    if (query.type) {
+      filter.type = query.type;
+    }
+    if (query.search) {
+      const regex = new RegExp(escapeRegex(query.search), 'i');
+      filter.$or = [{ content: regex }, { adminNote: regex }];
+    }
+
+    const docs = await this.feedbackModel
+      .find(filter)
+      .sort({ _id: -1 })
+      .limit(limit + 1)
+      .populate('userId', 'accountId countryCode phoneNumber email nickName')
+      .populate('reviewedBy', 'accountId countryCode phoneNumber email nickName')
+      .exec();
+
+    const hasNextPage = docs.length > limit;
+    const pageDocs = hasNextPage ? docs.slice(0, limit) : docs;
+    const nextCursor = hasNextPage && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1]._id.toString() : null;
+
+    return {
+      success: true,
+      message: messages.FEEDBACKS_FETCHED_SUCCESSFULLY,
+      data: {
+        items: pageDocs.map((doc) => this.toAdminFeedback(doc)),
+        pagination: { limit, nextCursor, hasNextPage },
+      },
+    };
+  }
+
+  private toUserSummary(value: unknown): AdminFeedbackUserSummary | undefined {
+    if (!value || typeof value !== 'object' || !('_id' in value)) {
+      return undefined;
+    }
+    const user = value as { _id: Types.ObjectId; accountId?: string; countryCode?: string; phoneNumber?: string; email?: string; nickName?: string };
+    return {
+      id: user._id.toString(),
+      accountId: user.accountId,
+      countryCode: user.countryCode,
+      phoneNumber: user.phoneNumber,
+      email: user.email,
+      nickName: user.nickName,
+    };
+  }
+
+  private toAdminFeedback(doc: RewardFeedbackDocument): AdminFeedbackResponse {
+    const timestamps = doc as unknown as { createdAt?: Date; updatedAt?: Date };
+    const populatedUser = this.toUserSummary(doc.userId);
+    const populatedReviewer = this.toUserSummary(doc.reviewedBy);
+    return {
+      id: doc._id.toString(),
+      userId: populatedUser ? populatedUser.id : doc.userId.toString(),
+      user: populatedUser,
+      type: doc.type,
+      content: doc.content,
+      attachments: doc.attachments ?? [],
+      status: doc.status,
+      rewardAmount: doc.rewardAmount ? doc.rewardAmount.toString() : '0',
+      isRewardClaimed: doc.isRewardClaimed,
+      claimedAt: doc.claimedAt,
+      adminNote: doc.adminNote,
+      reviewedBy: populatedReviewer ? populatedReviewer.id : doc.reviewedBy ? doc.reviewedBy.toString() : undefined,
+      reviewer: populatedReviewer,
+      createdAt: timestamps.createdAt,
+      updatedAt: timestamps.updatedAt,
     };
   }
 
