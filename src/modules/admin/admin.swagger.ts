@@ -148,3 +148,17 @@ export const GetAdminFeedbackByIdSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const ReviewFeedbackSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({
+      summary: 'Review feedback (Admin only)',
+      description: 'Updates feedback status, rewardAmount, and adminNote. Reward amount is automatically forced to 0 when status is not ADOPTED.',
+    }),
+    ApiOkResponse({ description: messages.FEEDBACK_REVIEWED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FEEDBACK_ALREADY_CLAIMED_CANNOT_MODIFY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

@@ -1,15 +1,16 @@
-import { Body, Controller, Get, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
+import type { AuthenticatedRequest } from 'src/common/guards/auth.guard';
 import { RolesGuard } from 'src/common/guards/role.guard';
 import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminService } from './admin.service';
-import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetUsersSwagger } from './admin.swagger';
-import { GetAdminFeedbacksQueryDto } from './dto/admin-feedback.dto';
+import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetUsersSwagger, ReviewFeedbackSwagger } from './admin.swagger';
+import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 
 /**
@@ -89,6 +90,24 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getFeedbackById:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('feedbacks/:id/review')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ReviewFeedbackSwagger()
+  async reviewFeedback(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: ReviewFeedbackDto, @Res() res: Response) {
+    try {
+      const result = await this.adminService.reviewFeedback(req.user._id.toString(), id, dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in reviewFeedback:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

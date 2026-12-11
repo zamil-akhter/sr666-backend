@@ -12,7 +12,7 @@ import { RewardFeedback } from 'src/schemas/reward-feedback.schema';
 import type { RewardFeedbackDocument } from 'src/schemas/reward-feedback.schema';
 import { User } from 'src/schemas/user.schema';
 import type { UserDocument } from 'src/schemas/user.schema';
-import type { GetAdminFeedbacksQueryDto } from './dto/admin-feedback.dto';
+import type { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
 import type { GetUsersQueryDto } from './dto/get-users-query.dto';
 
 export interface CursorPaginationMeta {
@@ -213,6 +213,50 @@ export class AdminService {
       success: true,
       message: messages.FEEDBACK_FETCHED_SUCCESSFULLY,
       data: this.toAdminFeedback(doc),
+    };
+  }
+
+  async reviewFeedback(adminId: string, feedbackId: string, dto: ReviewFeedbackDto): Promise<ServiceResponse<AdminFeedbackResponse>> {
+    if (!Types.ObjectId.isValid(feedbackId)) {
+      return { success: false, message: messages.INVALID_FEEDBACK_ID };
+    }
+
+    const existing = await this.feedbackModel.findById(new Types.ObjectId(feedbackId)).exec();
+    if (!existing) {
+      return { success: false, message: messages.FEEDBACK_NOT_FOUND };
+    }
+
+    if (existing.isRewardClaimed) {
+      return { success: false, message: messages.FEEDBACK_ALREADY_CLAIMED_CANNOT_MODIFY };
+    }
+
+    const rewardValue = dto.status === FeedbackStatusEnum.ADOPTED ? Math.max(0, dto.rewardAmount ?? Number(existing.rewardAmount?.toString() ?? '0')) : 0;
+
+    const updated = await this.feedbackModel
+      .findByIdAndUpdate(
+        existing._id,
+        {
+          $set: {
+            status: dto.status,
+            rewardAmount: Types.Decimal128.fromString(rewardValue.toFixed(2)),
+            adminNote: dto.adminNote !== undefined ? dto.adminNote.trim() : existing.adminNote,
+            reviewedBy: new Types.ObjectId(adminId),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .populate('userId', 'accountId countryCode phoneNumber email nickName')
+      .populate('reviewedBy', 'accountId countryCode phoneNumber email nickName')
+      .exec();
+
+    if (!updated) {
+      return { success: false, message: messages.FEEDBACK_NOT_FOUND };
+    }
+
+    return {
+      success: true,
+      message: messages.FEEDBACK_REVIEWED_SUCCESSFULLY,
+      data: this.toAdminFeedback(updated),
     };
   }
 
