@@ -1,6 +1,7 @@
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { unlink } from 'node:fs/promises';
 import { Types } from 'mongoose';
 import type { Model, QueryFilter } from 'mongoose';
 import { FeedbackAttachmentKindEnum, FeedbackStatusEnum, TransactionDirectionEnum, TransactionStatusEnum, TransactionTypeEnum } from 'src/common/helpers/enum';
@@ -18,9 +19,12 @@ export interface UploadedFeedbackFile {
   originalname: string;
   mimetype: string;
   size: number;
-  filename: string;
-  path: string;
+  buffer?: Buffer;
+  filename?: string;
+  path?: string;
 }
+
+const FEEDBACK_UPLOAD_DIR = join(process.cwd(), 'uploads', 'feedback');
 
 export interface FeedbackAttachmentResponse {
   url: string;
@@ -86,21 +90,36 @@ export class FeedbackService {
     const isVideo = ALLOWED_VIDEO_MIME_TYPES.has(file.mimetype);
 
     if (!isImage && !isVideo) {
-      await unlink(file.path).catch(() => undefined);
+      if (file.path) {
+        await unlink(file.path).catch(() => undefined);
+      }
       return { success: false, message: messages.FEEDBACK_ATTACHMENT_INVALID_TYPE };
     }
 
     const maxBytes = isImage ? FEEDBACK_IMAGE_MAX_BYTES : FEEDBACK_VIDEO_MAX_BYTES;
     if (file.size > maxBytes) {
-      await unlink(file.path).catch(() => undefined);
+      if (file.path) {
+        await unlink(file.path).catch(() => undefined);
+      }
       return { success: false, message: messages.FEEDBACK_ATTACHMENT_TOO_LARGE };
+    }
+
+    let storedFilename = file.filename;
+    if (!storedFilename) {
+      if (!file.buffer) {
+        return { success: false, message: messages.FEEDBACK_ATTACHMENT_REQUIRED };
+      }
+      await mkdir(FEEDBACK_UPLOAD_DIR, { recursive: true });
+      const ext = extname(file.originalname).toLowerCase() || (isImage ? '.png' : '.mp4');
+      storedFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}${ext}`;
+      await writeFile(join(FEEDBACK_UPLOAD_DIR, storedFilename), file.buffer);
     }
 
     return {
       success: true,
       message: messages.FEEDBACK_UPLOADED_SUCCESSFULLY,
       data: {
-        url: `/uploads/feedback/${file.filename}`,
+        url: `/uploads/feedback/${storedFilename}`,
         kind: isImage ? FeedbackAttachmentKindEnum.IMAGE : FeedbackAttachmentKindEnum.VIDEO,
         name: file.originalname,
         sizeBytes: file.size,

@@ -1,9 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { mkdirSync } from 'node:fs';
-import { extname, join } from 'node:path';
-import { diskStorage } from 'multer';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
 import type { AuthenticatedRequest } from 'src/common/guards/auth.guard';
@@ -15,9 +12,6 @@ import { CreateFeedbackDto, GetMyFeedbacksQueryDto } from './dto/feedback.dto';
 import { ALLOWED_IMAGE_MIME_TYPES, ALLOWED_VIDEO_MIME_TYPES, FEEDBACK_VIDEO_MAX_BYTES, FeedbackService } from './feedback.service';
 import type { UploadedFeedbackFile } from './feedback.service';
 import { ClaimFeedbackRewardSwagger, CreateFeedbackSwagger, DeleteFeedbackSwagger, FeedbackTag, GetMyFeedbackByIdSwagger, GetMyFeedbacksSwagger, UploadFeedbackAttachmentSwagger } from './feedback.swagger';
-
-const FEEDBACK_UPLOAD_DIR = join(process.cwd(), 'uploads', 'feedback');
-mkdirSync(FEEDBACK_UPLOAD_DIR, { recursive: true });
 
 /**
  * Feedback controller exposing user feedback upload and submission endpoints.
@@ -35,14 +29,6 @@ export class FeedbackController {
   @Roles(RoleEnum.USER, RoleEnum.ADMIN)
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: diskStorage({
-        destination: (_req, _file, cb) => cb(null, FEEDBACK_UPLOAD_DIR),
-        filename: (_req, file, cb) => {
-          const ext = extname(file.originalname).toLowerCase() || '.bin';
-          const random = Math.random().toString(36).slice(2, 10);
-          cb(null, `${Date.now()}-${random}${ext}`);
-        },
-      }),
       limits: { fileSize: FEEDBACK_VIDEO_MAX_BYTES },
       fileFilter: (_req, file, cb) => {
         if (ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype) || ALLOWED_VIDEO_MIME_TYPES.has(file.mimetype)) {
