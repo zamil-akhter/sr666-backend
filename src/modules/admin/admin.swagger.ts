@@ -162,3 +162,13 @@ export const ReviewFeedbackSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetUserAnalyticsOverviewSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'User analytics overview (Admin only)', description: 'Returns KPI summary, growth series, registration split, theme preferences, and onboarding funnel.' }),
+    ApiOkResponse({ description: messages.USER_ANALYTICS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
