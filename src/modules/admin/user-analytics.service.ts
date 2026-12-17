@@ -70,7 +70,39 @@ export interface UserAnalyticsGeographyData {
   cities: CityStat[];
 }
 
+export interface HourlySignupStat {
+  hour: string;
+  signups: number;
+}
+
+export interface WeekdayStat {
+  day: string;
+  signups: number;
+  active: number;
+}
+
+export interface RetentionRow {
+  cohort: string;
+  users: number;
+  d1: number | null;
+  d3: number | null;
+  d7: number | null;
+  d14: number | null;
+  d30: number | null;
+}
+
+export interface UserAnalyticsActivityData {
+  range: AnalyticsRange;
+  peakHour: HourlySignupStat;
+  hourlySignups: HourlySignupStat[];
+  weekdayActivity: WeekdayStat[];
+  devices: SegmentStat[];
+  operatingSystems: SegmentStat[];
+  retentionCohorts: RetentionRow[];
+}
+
 const DAY_MS = 86_400_000;
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 function getRangeDays(range: AnalyticsRange): number {
   if (range === '90d') return 90;
@@ -113,21 +145,7 @@ export class UserAnalyticsService {
     startDate.setUTCHours(0, 0, 0, 0);
     const prevStartDate = new Date(startDate.getTime() - days * DAY_MS);
 
-    const [
-      totalUsers,
-      newUsersInRange,
-      prevPeriodUsers,
-      phoneVerifiedCount,
-      profileCompletedCount,
-      pinSetCount,
-      firstDepositUsers,
-      registerAgg,
-      themeAgg,
-      activeUserIds,
-      usersBeforeStart,
-      recentUsers,
-      recentSessions,
-    ] = await Promise.all([
+    const [totalUsers, newUsersInRange, prevPeriodUsers, phoneVerifiedCount, profileCompletedCount, pinSetCount, firstDepositUsers, registerAgg, themeAgg, activeUserIds, usersBeforeStart, recentUsers, recentSessions] = await Promise.all([
       this.userModel.countDocuments().exec(),
       this.userModel.countDocuments({ createdAt: { $gte: startDate } }).exec(),
       this.userModel.countDocuments({ createdAt: { $gte: prevStartDate, $lt: startDate } }).exec(),
@@ -139,8 +157,16 @@ export class UserAnalyticsService {
       this.userModel.aggregate<{ _id: ThemePreferenceEnum; count: number }>([{ $group: { _id: '$themePreference', count: { $sum: 1 } } }]).exec(),
       this.sessionModel.distinct('userId', { lastActiveAt: { $gte: startDate } }).exec(),
       this.userModel.countDocuments({ createdAt: { $lt: startDate } }).exec(),
-      this.userModel.find({ createdAt: { $gte: startDate } }).select('createdAt').lean<{ createdAt?: Date }[]>().exec(),
-      this.sessionModel.find({ lastActiveAt: { $gte: startDate } }).select('userId lastActiveAt').lean<{ userId: unknown; lastActiveAt: Date }[]>().exec(),
+      this.userModel
+        .find({ createdAt: { $gte: startDate } })
+        .select('createdAt')
+        .lean<{ createdAt?: Date }[]>()
+        .exec(),
+      this.sessionModel
+        .find({ lastActiveAt: { $gte: startDate } })
+        .select('userId lastActiveAt')
+        .lean<{ userId: unknown; lastActiveAt: Date }[]>()
+        .exec(),
     ]);
 
     const growthSeries = this.buildGrowthSeries(range, startDate, usersBeforeStart, recentUsers, recentSessions);
@@ -280,13 +306,132 @@ export class UserAnalyticsService {
     };
   }
 
-  private buildGrowthSeries(
-    range: AnalyticsRange,
-    startDate: Date,
-    usersBeforeStart: number,
-    recentUsers: { createdAt?: Date }[],
-    recentSessions: { userId: unknown; lastActiveAt: Date }[],
-  ): GrowthPoint[] {
+  async getActivity(range: AnalyticsRange = '7d'): Promise<ServiceResponse<UserAnalyticsActivityData>> {
+    const days = getRangeDays(range);
+    const now = new Date();
+    const startDate = new Date(now.getTime() - (days - 1) * DAY_MS);
+    startDate.setUTCHours(0, 0, 0, 0);
+    const cohortStart = new Date(now.getTime() - 28 * DAY_MS);
+
+    const [usersInRange, sessionsInRange, cohortUsers, cohortSessions] = await Promise.all([
+      this.userModel
+        .find({ createdAt: { $gte: startDate } })
+        .select('createdAt')
+        .lean<{ createdAt?: Date }[]>()
+        .exec(),
+      this.sessionModel
+        .find({ lastActiveAt: { $gte: startDate } })
+        .select('userId deviceType operatingSystem lastActiveAt')
+        .lean<{ userId: unknown; deviceType?: string; operatingSystem?: string; lastActiveAt: Date }[]>()
+        .exec(),
+      this.userModel
+        .find({ createdAt: { $gte: cohortStart } })
+        .select('_id createdAt')
+        .lean<{ _id: unknown; createdAt?: Date }[]>()
+        .exec(),
+      this.sessionModel
+        .find({ lastActiveAt: { $gte: cohortStart } })
+        .select('userId lastActiveAt')
+        .lean<{ userId: unknown; lastActiveAt: Date }[]>()
+        .exec(),
+    ]);
+
+    // 12 two-hour buckets (00h..22h)
+    const hourlyBuckets = Array.from({ length: 12 }, (_, idx) => ({
+      hour: `${String(idx * 2).padStart(2, '0')}h`,
+      signups: 0,
+    }));
+    const weekdayBuckets = WEEKDAY_LABELS.map((day) => ({ day, signups: 0, activeSet: new Set<string>() }));
+
+    for (const u of usersInRange) {
+      if (!u.createdAt) continue;
+      const d = new Date(u.createdAt);
+      const bucketIdx = Math.min(11, Math.floor(d.getUTCHours() / 2));
+      hourlyBuckets[bucketIdx].signups += 1;
+      weekdayBuckets[d.getUTCDay()].signups += 1;
+    }
+
+    const deviceMap = new Map<string, number>();
+    const osMap = new Map<string, number>();
+    for (const s of sessionsInRange) {
+      const d = new Date(s.lastActiveAt);
+      weekdayBuckets[d.getUTCDay()].activeSet.add(String(s.userId));
+      const device = s.deviceType?.trim() || 'UNKNOWN';
+      const os = s.operatingSystem?.trim() || 'Unknown';
+      deviceMap.set(device, (deviceMap.get(device) ?? 0) + 1);
+      osMap.set(os, (osMap.get(os) ?? 0) + 1);
+    }
+
+    const totalSessions = sessionsInRange.length;
+    const toRankedSegments = (map: Map<string, number>): SegmentStat[] =>
+      [...map.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([name, value]) => ({ name, value, share: toShare(value, totalSessions) }));
+
+    const orderedWeekdayIndices = [1, 2, 3, 4, 5, 6, 0];
+    const weekdayActivity: WeekdayStat[] = orderedWeekdayIndices.map((idx) => ({
+      day: weekdayBuckets[idx].day,
+      signups: weekdayBuckets[idx].signups,
+      active: weekdayBuckets[idx].activeSet.size,
+    }));
+
+    const peakHour = hourlyBuckets.reduce((best, cur) => (cur.signups > best.signups ? cur : best), hourlyBuckets[0]);
+
+    // Build 4 weekly retention cohorts using session lastActiveAt relative to each user's signup timestamp.
+    const latestActiveByUser = new Map<string, number>();
+    for (const s of cohortSessions) {
+      const uid = String(s.userId);
+      const ts = new Date(s.lastActiveAt).getTime();
+      const prev = latestActiveByUser.get(uid) ?? 0;
+      if (ts > prev) latestActiveByUser.set(uid, ts);
+    }
+
+    const nowMs = now.getTime();
+    const retentionCohorts: RetentionRow[] = [];
+    for (let w = 0; w < 4; w++) {
+      const wStart = cohortStart.getTime() + w * 7 * DAY_MS;
+      const wEnd = wStart + 7 * DAY_MS;
+      const group = cohortUsers.filter((u) => {
+        const ts = u.createdAt ? new Date(u.createdAt).getTime() : 0;
+        return ts >= wStart && ts < wEnd;
+      });
+      const calc = (dayOffset: number): number | null => {
+        if (group.length === 0 || nowMs < wEnd + dayOffset * DAY_MS - 7 * DAY_MS) return null;
+        const retained = group.filter((u) => {
+          const signupTs = u.createdAt ? new Date(u.createdAt).getTime() : 0;
+          const lastTs = latestActiveByUser.get(String(u._id)) ?? 0;
+          return lastTs >= signupTs + dayOffset * DAY_MS;
+        }).length;
+        return round1((retained / group.length) * 100);
+      };
+      retentionCohorts.push({
+        cohort: `${formatDayLabel(new Date(wStart))} – ${formatDayLabel(new Date(wEnd - DAY_MS))}`,
+        users: group.length,
+        d1: calc(1),
+        d3: calc(3),
+        d7: calc(7),
+        d14: calc(14),
+        d30: calc(30),
+      });
+    }
+
+    return {
+      success: true,
+      message: messages.USER_ANALYTICS_FETCHED_SUCCESSFULLY,
+      data: {
+        range,
+        peakHour,
+        hourlySignups: hourlyBuckets,
+        weekdayActivity,
+        devices: toRankedSegments(deviceMap),
+        operatingSystems: toRankedSegments(osMap),
+        retentionCohorts,
+      },
+    };
+  }
+
+  private buildGrowthSeries(range: AnalyticsRange, startDate: Date, usersBeforeStart: number, recentUsers: { createdAt?: Date }[], recentSessions: { userId: unknown; lastActiveAt: Date }[]): GrowthPoint[] {
     const bucketDefs: { key: string; label: string; start: number; end: number }[] = [];
 
     if (range === '7d') {

@@ -9,7 +9,7 @@ import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminService } from './admin.service';
-import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetUserAnalyticsGeographySwagger, GetUserAnalyticsOverviewSwagger, GetUsersSwagger, ReviewFeedbackSwagger } from './admin.swagger';
+import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetUserAnalyticsActivitySwagger, GetUserAnalyticsGeographySwagger, GetUserAnalyticsOverviewSwagger, GetUsersSwagger, ReviewFeedbackSwagger } from './admin.swagger';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { UserAnalyticsGeographyDto, UserAnalyticsRangeDto } from './dto/user-analytics.dto';
@@ -93,6 +93,24 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getUserAnalyticsGeography:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('users/analytics/activity')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetUserAnalyticsActivitySwagger()
+  async getUserAnalyticsActivity(@Query() query: UserAnalyticsRangeDto, @Res() res: Response) {
+    try {
+      const result = await this.userAnalyticsService.getActivity(query.range);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getUserAnalyticsActivity:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

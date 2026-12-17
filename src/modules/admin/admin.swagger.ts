@@ -182,3 +182,13 @@ export const GetUserAnalyticsGeographySwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetUserAnalyticsActivitySwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'User analytics activity (Admin only)', description: 'Returns hourly signups, weekday activity, device/OS breakdown, and weekly cohort retention.' }),
+    ApiOkResponse({ description: messages.USER_ANALYTICS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
