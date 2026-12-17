@@ -172,3 +172,13 @@ export const GetUserAnalyticsOverviewSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetUserAnalyticsGeographySwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'User analytics geography (Admin only)', description: 'Returns unique user counts grouped by country and city from session geo metadata.' }),
+    ApiOkResponse({ description: messages.USER_ANALYTICS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

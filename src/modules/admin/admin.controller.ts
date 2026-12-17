@@ -9,10 +9,10 @@ import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminService } from './admin.service';
-import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetUserAnalyticsOverviewSwagger, GetUsersSwagger, ReviewFeedbackSwagger } from './admin.swagger';
+import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetUserAnalyticsGeographySwagger, GetUserAnalyticsOverviewSwagger, GetUsersSwagger, ReviewFeedbackSwagger } from './admin.swagger';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
-import { UserAnalyticsRangeDto } from './dto/user-analytics.dto';
+import { UserAnalyticsGeographyDto, UserAnalyticsRangeDto } from './dto/user-analytics.dto';
 import { UserAnalyticsService } from './user-analytics.service';
 
 /**
@@ -75,6 +75,24 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in getUserAnalyticsOverview:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('users/analytics/geography')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetUserAnalyticsGeographySwagger()
+  async getUserAnalyticsGeography(@Query() query: UserAnalyticsGeographyDto, @Res() res: Response) {
+    try {
+      const result = await this.userAnalyticsService.getGeography(query.country);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getUserAnalyticsGeography:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

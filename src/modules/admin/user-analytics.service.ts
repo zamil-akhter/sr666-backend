@@ -48,6 +48,28 @@ export interface UserAnalyticsOverviewData {
   funnel: FunnelStep[];
 }
 
+export interface CountryStat {
+  country: string;
+  code: string;
+  users: number;
+  share: number;
+  activeRate: number;
+}
+
+export interface CityStat {
+  city: string;
+  country: string;
+  code: string;
+  users: number;
+  share: number;
+}
+
+export interface UserAnalyticsGeographyData {
+  totalTrackedUsers: number;
+  countries: CountryStat[];
+  cities: CityStat[];
+}
+
 const DAY_MS = 86_400_000;
 
 function getRangeDays(range: AnalyticsRange): number {
@@ -173,6 +195,87 @@ export class UserAnalyticsService {
         registrationMethods,
         themePreferences,
         funnel,
+      },
+    };
+  }
+
+  async getGeography(countryFilter = 'ALL'): Promise<ServiceResponse<UserAnalyticsGeographyData>> {
+    const normalizedCountry = countryFilter.trim().toUpperCase();
+    const activeCutoff = new Date(Date.now() - 30 * DAY_MS);
+
+    // Pick each user's most recent session so geo counts reflect unique users rather than raw logins.
+    const latestSessions = await this.sessionModel
+      .aggregate<{
+        country?: string;
+        countryCode?: string;
+        city?: string;
+        lastActiveAt?: Date;
+      }>([
+        { $sort: { lastActiveAt: -1 } },
+        {
+          $group: {
+            _id: '$userId',
+            country: { $first: '$country' },
+            countryCode: { $first: '$countryCode' },
+            city: { $first: '$city' },
+            lastActiveAt: { $first: '$lastActiveAt' },
+          },
+        },
+      ])
+      .exec();
+
+    const totalTrackedUsers = latestSessions.length;
+    const countryMap = new Map<string, { country: string; code: string; users: number; active: number }>();
+    const cityMap = new Map<string, { city: string; country: string; code: string; users: number }>();
+
+    for (const s of latestSessions) {
+      const countryName = s.country?.trim() || 'Unknown';
+      const code = s.countryCode?.trim().toUpperCase() || 'UNK';
+      const cityName = s.city?.trim() || 'Unknown';
+      const isActive = s.lastActiveAt ? new Date(s.lastActiveAt).getTime() >= activeCutoff.getTime() : false;
+
+      const cEntry = countryMap.get(code) ?? { country: countryName, code, users: 0, active: 0 };
+      cEntry.users += 1;
+      if (isActive) cEntry.active += 1;
+      countryMap.set(code, cEntry);
+
+      if (normalizedCountry === 'ALL' || !normalizedCountry || normalizedCountry === code) {
+        const cityKey = `${code}:${cityName.toLowerCase()}`;
+        const cityEntry = cityMap.get(cityKey) ?? { city: cityName, country: countryName, code, users: 0 };
+        cityEntry.users += 1;
+        cityMap.set(cityKey, cityEntry);
+      }
+    }
+
+    const countries: CountryStat[] = [...countryMap.values()]
+      .sort((a, b) => b.users - a.users)
+      .slice(0, 12)
+      .map((entry) => ({
+        country: entry.country,
+        code: entry.code,
+        users: entry.users,
+        share: toShare(entry.users, totalTrackedUsers),
+        activeRate: toShare(entry.active, entry.users),
+      }));
+
+    const cities: CityStat[] = [...cityMap.values()]
+      .sort((a, b) => b.users - a.users)
+      .slice(0, 12)
+      .map((entry) => ({
+        city: entry.city,
+        country: entry.country,
+        code: entry.code,
+        users: entry.users,
+        share: toShare(entry.users, totalTrackedUsers),
+      }));
+
+    return {
+      success: true,
+      message: messages.USER_ANALYTICS_FETCHED_SUCCESSFULLY,
+      data: {
+        totalTrackedUsers,
+        countries,
+        cities,
       },
     };
   }
