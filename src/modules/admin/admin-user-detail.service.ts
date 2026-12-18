@@ -276,7 +276,7 @@ function formatPopulatedUserLabel(value: unknown): { id: string; label: string }
     return { id, label: id || 'Unknown' };
   }
   const u = value as { _id: Types.ObjectId; nickName?: string; accountId?: string; countryCode?: string; phoneNumber?: string };
-  const label = u.nickName || u.accountId || (u.phoneNumber ? `${u.countryCode ?? ''}${u.phoneNumber}` : u._id.toString());
+  const label = u.nickName || u.accountId || (u.phoneNumber ? `${u.countryCode ? `${u.countryCode}-` : ''}${u.phoneNumber}` : u._id.toString());
   return { id: u._id.toString(), label };
 }
 
