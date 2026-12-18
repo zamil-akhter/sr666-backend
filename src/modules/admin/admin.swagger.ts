@@ -192,3 +192,14 @@ export const GetUserAnalyticsActivitySwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetAdminUserDetailSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get complete user profile detail (Admin only)', description: 'Returns safe user profile, active/revoked sessions, security flags, wallet summary, recent feedbacks, and activity counts.' }),
+    ApiOkResponse({ description: messages.USER_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.USER_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

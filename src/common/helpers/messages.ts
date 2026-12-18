@@ -44,4 +44,5 @@ export const messages = {
   FEEDBACK_ALREADY_CLAIMED_CANNOT_MODIFY: 'Reward has already been claimed and cannot be modified',
   INVALID_FEEDBACK_ID: 'Invalid feedback ID',
   USER_ANALYTICS_FETCHED_SUCCESSFULLY: 'User analytics fetched successfully',
+  INVALID_USER_ID: 'Invalid user ID',
 };
