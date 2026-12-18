@@ -40,11 +40,15 @@ import type { WithdrawalDocument } from 'src/schemas/withdrawal.schema';
 
 export interface AdminUserSessionSummary {
   id: string;
+  deviceId?: string;
+  clientName?: string;
+  clientVersion?: string;
   deviceType: string;
   deviceBrand?: string;
   deviceModel?: string;
   browserName?: string;
   browserVersion?: string;
+  browserEngine?: string;
   operatingSystem?: string;
   osVersion?: string;
   userAgent?: string;
@@ -57,11 +61,12 @@ export interface AdminUserSessionSummary {
   countryCode?: string;
   state?: string;
   city?: string;
+  region?: string;
   latitude?: number;
   longitude?: number;
-  loginAt: Date;
-  lastActiveAt: Date;
-  expiresAt: Date;
+  loginAt: string | Date;
+  lastActiveAt: string | Date;
+  expiresAt: string | Date;
   revokedAt?: Date;
   revokeReason?: string;
   isActive: boolean;
@@ -394,11 +399,15 @@ export class AdminUserDetailService {
 
     const mappedSessions: AdminUserSessionSummary[] = sortedSessions.map((s) => ({
       id: s._id.toString(),
+      deviceId: s.deviceId,
+      clientName: s.clientName,
+      clientVersion: s.clientVersion,
       deviceType: s.deviceType,
       deviceBrand: s.deviceBrand,
       deviceModel: s.deviceModel,
       browserName: s.browserName,
       browserVersion: s.browserVersion,
+      browserEngine: s.browserEngine,
       operatingSystem: s.operatingSystem,
       osVersion: s.osVersion,
       userAgent: s.userAgent,
@@ -411,6 +420,7 @@ export class AdminUserDetailService {
       countryCode: s.countryCode,
       state: s.state,
       city: s.city,
+      region: s.region,
       latitude: s.latitude,
       longitude: s.longitude,
       loginAt: s.loginAt,
