@@ -13,6 +13,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { FindUsModule } from './modules/find-us/find-us.module';
+import { MessageCenterModule } from './modules/message-center/message-center.module';
 import { UserModule } from './modules/user/user.module';
 
 @Module({
@@ -26,6 +27,7 @@ import { UserModule } from './modules/user/user.module';
     UserModule,
     FeedbackModule,
     FindUsModule,
+    MessageCenterModule,
     AdminModule,
   ],
   controllers: [AppController],
