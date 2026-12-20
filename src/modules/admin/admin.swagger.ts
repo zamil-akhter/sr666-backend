@@ -255,3 +255,79 @@ export const ReorderAdminFindUsLinksSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const CreateAdminMessageSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Create Message Center announcement (Admin only)', description: 'Creates a NEWS, NOTICE, or MARQUEE announcement with optional pinning and schedule.' }),
+    ApiOkResponse({ description: messages.MESSAGE_CREATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.INVALID_MESSAGE_SCHEDULE }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const GetAdminMessagesSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'List Message Center announcements (Admin only)', description: 'Returns cursor-paginated announcements with filters and per-message read counts.' }),
+    ApiOkResponse({ description: messages.MESSAGES_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const GetAdminMessageByIdSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get single announcement detail (Admin only)' }),
+    ApiOkResponse({ description: messages.MESSAGE_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.MESSAGE_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const UpdateAdminMessageSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Update announcement (Admin only)' }),
+    ApiOkResponse({ description: messages.MESSAGE_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.MESSAGE_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ToggleAdminMessagePinSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Pin or unpin announcement (Admin only)' }),
+    ApiOkResponse({ description: messages.MESSAGE_PIN_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.MESSAGE_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ToggleAdminMessageStatusSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Activate or deactivate announcement (Admin only)' }),
+    ApiOkResponse({ description: messages.MESSAGE_STATUS_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.MESSAGE_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const DeleteAdminMessageSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Delete announcement (Admin only)', description: 'Deletes the announcement and cascades removal of its read receipts.' }),
+    ApiOkResponse({ description: messages.MESSAGE_DELETED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.MESSAGE_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

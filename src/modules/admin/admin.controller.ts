@@ -9,16 +9,21 @@ import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminFindUsService } from './admin-find-us.service';
+import { AdminMessageService } from './admin-message.service';
 import { AdminService } from './admin.service';
 import { AdminUserDetailService } from './admin-user-detail.service';
 import {
   AdminLoginSwagger,
   AdminTag,
   CreateAdminFindUsLinkSwagger,
+  CreateAdminMessageSwagger,
   DeleteAdminFindUsLinkSwagger,
+  DeleteAdminMessageSwagger,
   GetAdminFeedbackByIdSwagger,
   GetAdminFeedbacksSwagger,
   GetAdminFindUsLinksSwagger,
+  GetAdminMessageByIdSwagger,
+  GetAdminMessagesSwagger,
   GetAdminUserDetailSwagger,
   GetUserAnalyticsActivitySwagger,
   GetUserAnalyticsGeographySwagger,
@@ -26,9 +31,13 @@ import {
   GetUsersSwagger,
   ReorderAdminFindUsLinksSwagger,
   ReviewFeedbackSwagger,
+  ToggleAdminMessagePinSwagger,
+  ToggleAdminMessageStatusSwagger,
   UpdateAdminFindUsLinkSwagger,
+  UpdateAdminMessageSwagger,
 } from './admin.swagger';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
+import { CreateAdminMessageDto, GetAdminMessagesQueryDto, ToggleMessagePinDto, ToggleMessageStatusDto, UpdateAdminMessageDto } from './dto/admin-message.dto';
 import { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, ReorderFindUsLinksDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { UserAnalyticsGeographyDto, UserAnalyticsRangeDto } from './dto/user-analytics.dto';
@@ -43,6 +52,7 @@ export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly adminFindUsService: AdminFindUsService,
+    private readonly adminMessageService: AdminMessageService,
     private readonly adminUserDetailService: AdminUserDetailService,
     private readonly userAnalyticsService: UserAnalyticsService,
     private readonly responseHandler: ResponseHandler,
@@ -285,6 +295,129 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in deleteFindUsLink:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Post('messages')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @CreateAdminMessageSwagger()
+  async createMessage(@Req() req: AuthenticatedRequest, @Body() dto: CreateAdminMessageDto, @Res() res: Response) {
+    try {
+      const result = await this.adminMessageService.createMessage(req.user._id.toString(), dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in createMessage:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('messages')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminMessagesSwagger()
+  async listMessages(@Query() query: GetAdminMessagesQueryDto, @Res() res: Response) {
+    try {
+      const result = await this.adminMessageService.listMessages(query);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in listMessages:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('messages/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminMessageByIdSwagger()
+  async getMessageById(@Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminMessageService.getMessageById(id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getMessageById:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('messages/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @UpdateAdminMessageSwagger()
+  async updateMessage(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: UpdateAdminMessageDto, @Res() res: Response) {
+    try {
+      const result = await this.adminMessageService.updateMessage(req.user._id.toString(), id, dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in updateMessage:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('messages/:id/pin')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ToggleAdminMessagePinSwagger()
+  async toggleMessagePin(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: ToggleMessagePinDto, @Res() res: Response) {
+    try {
+      const result = await this.adminMessageService.togglePin(req.user._id.toString(), id, dto.isPinned);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in toggleMessagePin:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('messages/:id/status')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ToggleAdminMessageStatusSwagger()
+  async toggleMessageStatus(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: ToggleMessageStatusDto, @Res() res: Response) {
+    try {
+      const result = await this.adminMessageService.toggleStatus(req.user._id.toString(), id, dto.isActive);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in toggleMessageStatus:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete('messages/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @DeleteAdminMessageSwagger()
+  async deleteMessage(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminMessageService.deleteMessage(req.user._id.toString(), id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in deleteMessage:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }
