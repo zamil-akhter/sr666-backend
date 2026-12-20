@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles } from 'src/common/decorators/role.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
@@ -8,10 +8,27 @@ import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
+import { AdminFindUsService } from './admin-find-us.service';
 import { AdminService } from './admin.service';
 import { AdminUserDetailService } from './admin-user-detail.service';
-import { AdminLoginSwagger, AdminTag, GetAdminFeedbackByIdSwagger, GetAdminFeedbacksSwagger, GetAdminUserDetailSwagger, GetUserAnalyticsActivitySwagger, GetUserAnalyticsGeographySwagger, GetUserAnalyticsOverviewSwagger, GetUsersSwagger, ReviewFeedbackSwagger } from './admin.swagger';
+import {
+  AdminLoginSwagger,
+  AdminTag,
+  CreateAdminFindUsLinkSwagger,
+  DeleteAdminFindUsLinkSwagger,
+  GetAdminFeedbackByIdSwagger,
+  GetAdminFeedbacksSwagger,
+  GetAdminFindUsLinksSwagger,
+  GetAdminUserDetailSwagger,
+  GetUserAnalyticsActivitySwagger,
+  GetUserAnalyticsGeographySwagger,
+  GetUserAnalyticsOverviewSwagger,
+  GetUsersSwagger,
+  ReviewFeedbackSwagger,
+  UpdateAdminFindUsLinkSwagger,
+} from './admin.swagger';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
+import { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { UserAnalyticsGeographyDto, UserAnalyticsRangeDto } from './dto/user-analytics.dto';
 import { UserAnalyticsService } from './user-analytics.service';
@@ -24,6 +41,7 @@ import { UserAnalyticsService } from './user-analytics.service';
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
+    private readonly adminFindUsService: AdminFindUsService,
     private readonly adminUserDetailService: AdminUserDetailService,
     private readonly userAnalyticsService: UserAnalyticsService,
     private readonly responseHandler: ResponseHandler,
@@ -185,6 +203,72 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in reviewFeedback:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('find-us')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminFindUsLinksSwagger()
+  async listFindUsLinks(@Query() query: GetAdminFindUsLinksQueryDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFindUsService.listLinks(query);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in listFindUsLinks:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Post('find-us')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @CreateAdminFindUsLinkSwagger()
+  async createFindUsLink(@Req() req: AuthenticatedRequest, @Body() dto: CreateFindUsLinkDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFindUsService.createLink(req.user._id.toString(), dto);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in createFindUsLink:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('find-us/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @UpdateAdminFindUsLinkSwagger()
+  async updateFindUsLink(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: UpdateFindUsLinkDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFindUsService.updateLink(req.user._id.toString(), id, dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in updateFindUsLink:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete('find-us/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @DeleteAdminFindUsLinkSwagger()
+  async deleteFindUsLink(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminFindUsService.deleteLink(req.user._id.toString(), id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in deleteFindUsLink:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

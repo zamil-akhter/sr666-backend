@@ -45,4 +45,10 @@ export const messages = {
   INVALID_FEEDBACK_ID: 'Invalid feedback ID',
   USER_ANALYTICS_FETCHED_SUCCESSFULLY: 'User analytics fetched successfully',
   INVALID_USER_ID: 'Invalid user ID',
+  FIND_US_LINKS_FETCHED_SUCCESSFULLY: 'Find Us links fetched successfully',
+  FIND_US_LINK_CREATED_SUCCESSFULLY: 'Find Us link created successfully',
+  FIND_US_LINK_UPDATED_SUCCESSFULLY: 'Find Us link updated successfully',
+  FIND_US_LINK_DELETED_SUCCESSFULLY: 'Find Us link deleted successfully',
+  FIND_US_LINK_NOT_FOUND: 'Find Us link not found',
+  INVALID_FIND_US_LINK_ID: 'Invalid Find Us link ID',
 };

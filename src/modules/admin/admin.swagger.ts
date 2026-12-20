@@ -203,3 +203,45 @@ export const GetAdminUserDetailSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetAdminFindUsLinksSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'List Find Us links (Admin only)', description: 'Lists official website domains and backup mirror URLs managed for the user Find Us modal.' }),
+    ApiOkResponse({ description: messages.FIND_US_LINKS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const CreateAdminFindUsLinkSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Create Find Us link (Admin only)', description: 'Adds a new official domain or backup mirror URL.' }),
+    ApiOkResponse({ description: messages.FIND_US_LINK_CREATED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const UpdateAdminFindUsLinkSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Update Find Us link (Admin only)', description: 'Updates label, URL, type, sort order, or active visibility.' }),
+    ApiOkResponse({ description: messages.FIND_US_LINK_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FIND_US_LINK_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const DeleteAdminFindUsLinkSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Delete Find Us link (Admin only)', description: 'Deletes an official domain or backup mirror URL.' }),
+    ApiOkResponse({ description: messages.FIND_US_LINK_DELETED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FIND_US_LINK_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

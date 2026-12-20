@@ -176,3 +176,8 @@ export enum FeedbackStatusEnum {
   ADOPTED = 'ADOPTED',
   REJECTED = 'REJECTED',
 }
+
+export enum FindUsLinkTypeEnum {
+  OFFICIAL = 'OFFICIAL',
+  MIRROR = 'MIRROR',
+}

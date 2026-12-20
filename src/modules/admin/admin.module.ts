@@ -7,6 +7,7 @@ import { AuditLog, AuditLogSchema } from 'src/schemas/audit-log.schema';
 import { BankAccount, BankAccountSchema } from 'src/schemas/bank-account.schema';
 import { Deposit, DepositSchema } from 'src/schemas/deposit.schema';
 import { FavoriteGame, FavoriteGameSchema } from 'src/schemas/favorite-game.schema';
+import { FindUsLink, FindUsLinkSchema } from 'src/schemas/find-us-link.schema';
 import { GameBet, GameBetSchema } from 'src/schemas/game-bet.schema';
 import { Game, GameSchema } from 'src/schemas/game.schema';
 import { MessageCenter, MessageCenterSchema } from 'src/schemas/message-center.schema';
@@ -24,6 +25,7 @@ import { User, UserSchema } from 'src/schemas/user.schema';
 import { Wallet, WalletSchema } from 'src/schemas/wallet.schema';
 import { Withdrawal, WithdrawalSchema } from 'src/schemas/withdrawal.schema';
 import { AuthModule } from '../auth/auth.module';
+import { AdminFindUsService } from './admin-find-us.service';
 import { AdminUserDetailService } from './admin-user-detail.service';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
@@ -45,6 +47,7 @@ import { UserAnalyticsService } from './user-analytics.service';
       { name: Game.name, schema: GameSchema },
       { name: GameBet.name, schema: GameBetSchema },
       { name: FavoriteGame.name, schema: FavoriteGameSchema },
+      { name: FindUsLink.name, schema: FindUsLinkSchema },
       { name: Promotion.name, schema: PromotionSchema },
       { name: PromoClaim.name, schema: PromoClaimSchema },
       { name: MessageCenter.name, schema: MessageCenterSchema },
@@ -56,7 +59,7 @@ import { UserAnalyticsService } from './user-analytics.service';
     AuthModule,
   ],
   controllers: [AdminController],
-  providers: [AdminService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
-  exports: [AdminService, AdminUserDetailService, UserAnalyticsService],
+  providers: [AdminService, AdminFindUsService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
+  exports: [AdminService, AdminFindUsService, AdminUserDetailService, UserAnalyticsService],
 })
 export class AdminModule {}
