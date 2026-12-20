@@ -24,11 +24,12 @@ import {
   GetUserAnalyticsGeographySwagger,
   GetUserAnalyticsOverviewSwagger,
   GetUsersSwagger,
+  ReorderAdminFindUsLinksSwagger,
   ReviewFeedbackSwagger,
   UpdateAdminFindUsLinkSwagger,
 } from './admin.swagger';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
-import { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
+import { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, ReorderFindUsLinksDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { UserAnalyticsGeographyDto, UserAnalyticsRangeDto } from './dto/user-analytics.dto';
 import { UserAnalyticsService } from './user-analytics.service';
@@ -233,6 +234,21 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in createFindUsLink:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('find-us/reorder')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ReorderAdminFindUsLinksSwagger()
+  async reorderFindUsLinks(@Req() req: AuthenticatedRequest, @Body() dto: ReorderFindUsLinksDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFindUsService.reorderLinks(req.user._id.toString(), dto);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in reorderFindUsLinks:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

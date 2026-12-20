@@ -8,7 +8,7 @@ import { AuditLog } from 'src/schemas/audit-log.schema';
 import type { AuditLogDocument } from 'src/schemas/audit-log.schema';
 import { FindUsLink } from 'src/schemas/find-us-link.schema';
 import type { FindUsLinkDocument } from 'src/schemas/find-us-link.schema';
-import type { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
+import type { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, ReorderFindUsLinksDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -150,6 +150,37 @@ export class AdminFindUsService {
       success: true,
       message: messages.FIND_US_LINK_DELETED_SUCCESSFULLY,
       data: { id },
+    };
+  }
+
+  async reorderLinks(adminId: string, dto: ReorderFindUsLinksDto) {
+    const uniqueIds = Array.from(new Set(dto.orderedIds));
+    const ops = uniqueIds.map((id, index) => ({
+      updateOne: {
+        filter: { _id: new Types.ObjectId(id), type: dto.type },
+        update: { $set: { sortOrder: index } },
+      },
+    }));
+
+    if (ops.length > 0) {
+      await this.findUsLinkModel.bulkWrite(ops);
+    }
+
+    await this.auditLogModel.create({
+      actorId: new Types.ObjectId(adminId),
+      actorRole: RoleEnum.ADMIN,
+      action: 'FIND_US_LINKS_REORDERED',
+      targetType: 'FindUsLink',
+      after: { type: dto.type, orderedIds: uniqueIds },
+    });
+
+    const docs = await this.findUsLinkModel.find({ type: dto.type }).sort({ sortOrder: 1, createdAt: 1 });
+    return {
+      success: true,
+      message: 'Order updated successfully',
+      data: {
+        items: docs.map(serializeLink),
+      },
     };
   }
 }

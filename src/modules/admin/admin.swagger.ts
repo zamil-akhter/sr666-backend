@@ -245,3 +245,13 @@ export const DeleteAdminFindUsLinkSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const ReorderAdminFindUsLinksSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Reorder Find Us links (Admin only)', description: 'Persists drag-and-drop sort order for official domains or mirror URLs.' }),
+    ApiOkResponse({ description: 'Order updated successfully' }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

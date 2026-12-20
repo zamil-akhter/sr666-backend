@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { FindUsLinkTypeEnum } from 'src/common/helpers/enum';
 
 function parseOptionalBoolean(value: unknown): boolean | undefined {
@@ -90,4 +90,16 @@ export class UpdateFindUsLinkDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+}
+
+export class ReorderFindUsLinksDto {
+  @ApiProperty({ enum: FindUsLinkTypeEnum, example: FindUsLinkTypeEnum.MIRROR })
+  @IsEnum(FindUsLinkTypeEnum)
+  type!: FindUsLinkTypeEnum;
+
+  @ApiProperty({ type: [String], description: 'Link IDs in their desired display order' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsMongoId({ each: true })
+  orderedIds!: string[];
 }
