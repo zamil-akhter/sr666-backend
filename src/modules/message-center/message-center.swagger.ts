@@ -32,5 +32,15 @@ export const GetMessageByIdSwagger = () => applyDecorators(ApiOperation({ summar
 export const MarkMessageReadSwagger = () =>
   applyDecorators(ApiBearerAuth('access-token'), ApiOperation({ summary: 'Mark a message as read' }), ApiOkResponse({ description: messages.MESSAGE_MARKED_READ_SUCCESSFULLY }), ApiBadRequestResponse({ description: messages.MESSAGE_NOT_FOUND }), UnauthorizedSwagger(), InternalServerErrorSwagger());
 
+export const MarkMessageUnreadSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Mark a message as unread' }),
+    ApiOkResponse({ description: messages.MESSAGE_MARKED_UNREAD_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.INVALID_MESSAGE_ID }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
 export const MarkAllMessagesReadSwagger = () =>
   applyDecorators(ApiBearerAuth('access-token'), ApiOperation({ summary: 'Mark all active messages as read (optionally filtered by type)' }), ApiOkResponse({ description: messages.ALL_MESSAGES_MARKED_READ_SUCCESSFULLY }), UnauthorizedSwagger(), InternalServerErrorSwagger());

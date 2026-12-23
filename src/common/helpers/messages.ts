@@ -59,6 +59,7 @@ export const messages = {
   MESSAGE_STATUS_UPDATED_SUCCESSFULLY: 'Message status updated successfully',
   MESSAGE_DELETED_SUCCESSFULLY: 'Message deleted successfully',
   MESSAGE_MARKED_READ_SUCCESSFULLY: 'Message marked as read',
+  MESSAGE_MARKED_UNREAD_SUCCESSFULLY: 'Message marked as unread',
   ALL_MESSAGES_MARKED_READ_SUCCESSFULLY: 'All messages marked as read',
   UNREAD_COUNT_FETCHED_SUCCESSFULLY: 'Unread message count fetched successfully',
   MESSAGE_NOT_FOUND: 'Message not found',

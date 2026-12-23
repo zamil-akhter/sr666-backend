@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { Public } from 'src/common/decorators/public.decorator';
 import { AuthGuard } from 'src/common/guards/auth.guard';
@@ -7,7 +7,7 @@ import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { GetMessagesQueryDto, MarkAllMessagesReadDto } from './dto/message-center.dto';
 import { MessageCenterService } from './message-center.service';
-import { GetMessageByIdSwagger, GetMessagesSwagger, GetUnreadCountSwagger, MarkAllMessagesReadSwagger, MarkMessageReadSwagger, MessageCenterTag } from './message-center.swagger';
+import { GetMessageByIdSwagger, GetMessagesSwagger, GetUnreadCountSwagger, MarkAllMessagesReadSwagger, MarkMessageReadSwagger, MarkMessageUnreadSwagger, MessageCenterTag } from './message-center.swagger';
 
 /**
  * User-facing Message Center controller serving NEWS, NOTICE, and MARQUEE announcements.
@@ -96,6 +96,23 @@ export class MessageCenterController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in markAsRead:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete(':id/read')
+  @UseGuards(AuthGuard)
+  @MarkMessageUnreadSwagger()
+  async markAsUnread(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.messageCenterService.markAsUnread(req.user._id.toString(), id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in markAsUnread:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

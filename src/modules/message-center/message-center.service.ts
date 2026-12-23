@@ -207,6 +207,23 @@ export class MessageCenterService {
     };
   }
 
+  async markAsUnread(userId: string, id: string) {
+    if (!isValidObjectId(id)) {
+      return { success: false, message: messages.INVALID_MESSAGE_ID };
+    }
+
+    await this.userMessageReadModel.deleteOne({
+      userId: new Types.ObjectId(userId),
+      messageId: new Types.ObjectId(id),
+    });
+
+    return {
+      success: true,
+      message: messages.MESSAGE_MARKED_UNREAD_SUCCESSFULLY,
+      data: { id, isRead: false },
+    };
+  }
+
   async markAllAsRead(userId: string, type?: MessageCenterTypeEnum) {
     const now = new Date();
     const filter = buildActiveScheduleFilter(now, type);
