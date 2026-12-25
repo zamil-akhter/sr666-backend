@@ -14,6 +14,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { FindUsModule } from './modules/find-us/find-us.module';
 import { MessageCenterModule } from './modules/message-center/message-center.module';
+import { SupportChannelModule } from './modules/support-channel/support-channel.module';
 import { UserModule } from './modules/user/user.module';
 
 @Module({
@@ -28,6 +29,7 @@ import { UserModule } from './modules/user/user.module';
     FeedbackModule,
     FindUsModule,
     MessageCenterModule,
+    SupportChannelModule,
     AdminModule,
   ],
   controllers: [AppController],
