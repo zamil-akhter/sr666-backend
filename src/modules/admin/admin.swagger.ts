@@ -331,3 +331,88 @@ export const DeleteAdminMessageSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetAdminSupportChannelsSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'List support channels (Admin only)' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNELS_FETCHED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const GetAdminSupportChannelByIdSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get support channel detail (Admin only)' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNEL_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SUPPORT_CHANNEL_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const CreateAdminSupportChannelSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Create support channel (Admin only)', description: 'Platform must be one of WHATSAPP, TELEGRAM, FACEBOOK, INSTAGRAM.' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNEL_CREATED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const UpdateAdminSupportChannelSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Update support channel (Admin only)' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNEL_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SUPPORT_CHANNEL_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ToggleAdminSupportOnlineSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Toggle support channel live online status (Admin only)' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNEL_ONLINE_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SUPPORT_CHANNEL_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ToggleAdminSupportStatusSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Toggle support channel visibility (Admin only)' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNEL_STATUS_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SUPPORT_CHANNEL_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ReorderAdminSupportChannelsSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Reorder support channels (Admin only)' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNELS_REORDERED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const DeleteAdminSupportChannelSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Delete support channel (Admin only)' }),
+    ApiOkResponse({ description: messages.SUPPORT_CHANNEL_DELETED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.SUPPORT_CHANNEL_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );

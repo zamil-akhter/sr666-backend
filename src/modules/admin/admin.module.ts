@@ -18,6 +18,7 @@ import { Referral, ReferralSchema } from 'src/schemas/referral.schema';
 import { RewardFeedback, RewardFeedbackSchema } from 'src/schemas/reward-feedback.schema';
 import { SecurityQuestion, SecurityQuestionSchema } from 'src/schemas/security-question.schema';
 import { SecuritySettings, SecuritySettingsSchema } from 'src/schemas/security-settings.schema';
+import { SupportChannel, SupportChannelSchema } from 'src/schemas/support-channel.schema';
 import { Transaction, TransactionSchema } from 'src/schemas/transaction.schema';
 import { UserMessageRead, UserMessageReadSchema } from 'src/schemas/user-message-read.schema';
 import { UserSession, UserSessionSchema } from 'src/schemas/user-session.schema';
@@ -27,6 +28,7 @@ import { Withdrawal, WithdrawalSchema } from 'src/schemas/withdrawal.schema';
 import { AuthModule } from '../auth/auth.module';
 import { AdminFindUsService } from './admin-find-us.service';
 import { AdminMessageService } from './admin-message.service';
+import { AdminSupportChannelService } from './admin-support-channel.service';
 import { AdminUserDetailService } from './admin-user-detail.service';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
@@ -39,6 +41,7 @@ import { UserAnalyticsService } from './user-analytics.service';
       { name: UserSession.name, schema: UserSessionSchema },
       { name: SecurityQuestion.name, schema: SecurityQuestionSchema },
       { name: SecuritySettings.name, schema: SecuritySettingsSchema },
+      { name: SupportChannel.name, schema: SupportChannelSchema },
       { name: Wallet.name, schema: WalletSchema },
       { name: Transaction.name, schema: TransactionSchema },
       { name: Deposit.name, schema: DepositSchema },
@@ -60,7 +63,7 @@ import { UserAnalyticsService } from './user-analytics.service';
     AuthModule,
   ],
   controllers: [AdminController],
-  providers: [AdminService, AdminFindUsService, AdminMessageService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
-  exports: [AdminService, AdminFindUsService, AdminMessageService, AdminUserDetailService, UserAnalyticsService],
+  providers: [AdminService, AdminFindUsService, AdminMessageService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService, ResponseHandler, AuthGuard, RolesGuard],
+  exports: [AdminService, AdminFindUsService, AdminMessageService, AdminSupportChannelService, AdminUserDetailService, UserAnalyticsService],
 })
 export class AdminModule {}

@@ -11,34 +11,44 @@ import { LoginDto } from 'src/modules/auth/dto/login.dto';
 import { AdminFindUsService } from './admin-find-us.service';
 import { AdminMessageService } from './admin-message.service';
 import { AdminService } from './admin.service';
+import { AdminSupportChannelService } from './admin-support-channel.service';
 import { AdminUserDetailService } from './admin-user-detail.service';
 import {
   AdminLoginSwagger,
   AdminTag,
   CreateAdminFindUsLinkSwagger,
   CreateAdminMessageSwagger,
+  CreateAdminSupportChannelSwagger,
   DeleteAdminFindUsLinkSwagger,
   DeleteAdminMessageSwagger,
+  DeleteAdminSupportChannelSwagger,
   GetAdminFeedbackByIdSwagger,
   GetAdminFeedbacksSwagger,
   GetAdminFindUsLinksSwagger,
   GetAdminMessageByIdSwagger,
   GetAdminMessagesSwagger,
+  GetAdminSupportChannelByIdSwagger,
+  GetAdminSupportChannelsSwagger,
   GetAdminUserDetailSwagger,
   GetUserAnalyticsActivitySwagger,
   GetUserAnalyticsGeographySwagger,
   GetUserAnalyticsOverviewSwagger,
   GetUsersSwagger,
   ReorderAdminFindUsLinksSwagger,
+  ReorderAdminSupportChannelsSwagger,
   ReviewFeedbackSwagger,
   ToggleAdminMessagePinSwagger,
   ToggleAdminMessageStatusSwagger,
+  ToggleAdminSupportOnlineSwagger,
+  ToggleAdminSupportStatusSwagger,
   UpdateAdminFindUsLinkSwagger,
   UpdateAdminMessageSwagger,
+  UpdateAdminSupportChannelSwagger,
 } from './admin.swagger';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
 import { CreateAdminMessageDto, GetAdminMessagesQueryDto, ToggleMessagePinDto, ToggleMessageStatusDto, UpdateAdminMessageDto } from './dto/admin-message.dto';
 import { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, ReorderFindUsLinksDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
+import { CreateSupportChannelDto, GetAdminSupportChannelsQueryDto, ReorderSupportChannelsDto, ToggleSupportOnlineDto, ToggleSupportStatusDto, UpdateSupportChannelDto } from './dto/support-channel.dto';
 import { GetUsersQueryDto } from './dto/get-users-query.dto';
 import { UserAnalyticsGeographyDto, UserAnalyticsRangeDto } from './dto/user-analytics.dto';
 import { UserAnalyticsService } from './user-analytics.service';
@@ -53,6 +63,7 @@ export class AdminController {
     private readonly adminService: AdminService,
     private readonly adminFindUsService: AdminFindUsService,
     private readonly adminMessageService: AdminMessageService,
+    private readonly adminSupportChannelService: AdminSupportChannelService,
     private readonly adminUserDetailService: AdminUserDetailService,
     private readonly userAnalyticsService: UserAnalyticsService,
     private readonly responseHandler: ResponseHandler,
@@ -418,6 +429,141 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in deleteMessage:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('support-channels')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminSupportChannelsSwagger()
+  async listSupportChannels(@Query() query: GetAdminSupportChannelsQueryDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.listChannels(query);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in listSupportChannels:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Post('support-channels')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @CreateAdminSupportChannelSwagger()
+  async createSupportChannel(@Req() req: AuthenticatedRequest, @Body() dto: CreateSupportChannelDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.createChannel(req.user._id.toString(), dto);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in createSupportChannel:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('support-channels/reorder')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ReorderAdminSupportChannelsSwagger()
+  async reorderSupportChannels(@Req() req: AuthenticatedRequest, @Body() dto: ReorderSupportChannelsDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.reorderChannels(req.user._id.toString(), dto);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in reorderSupportChannels:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('support-channels/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminSupportChannelByIdSwagger()
+  async getSupportChannelById(@Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.getChannelById(id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getSupportChannelById:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('support-channels/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @UpdateAdminSupportChannelSwagger()
+  async updateSupportChannel(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: UpdateSupportChannelDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.updateChannel(req.user._id.toString(), id, dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in updateSupportChannel:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('support-channels/:id/online')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ToggleAdminSupportOnlineSwagger()
+  async toggleSupportOnline(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: ToggleSupportOnlineDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.toggleOnline(req.user._id.toString(), id, dto.isOnline);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in toggleSupportOnline:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('support-channels/:id/status')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ToggleAdminSupportStatusSwagger()
+  async toggleSupportStatus(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: ToggleSupportStatusDto, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.toggleStatus(req.user._id.toString(), id, dto.isActive);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in toggleSupportStatus:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete('support-channels/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @DeleteAdminSupportChannelSwagger()
+  async deleteSupportChannel(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminSupportChannelService.deleteChannel(req.user._id.toString(), id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in deleteSupportChannel:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }
