@@ -8,6 +8,7 @@ import { RoleEnum } from 'src/common/helpers/enum';
 import { messages } from 'src/common/helpers/messages';
 import { ResponseHandler } from 'src/common/helpers/response-handler';
 import { LoginDto } from 'src/modules/auth/dto/login.dto';
+import { AdminFaqService } from './admin-faq.service';
 import { AdminFindUsService } from './admin-find-us.service';
 import { AdminMessageService } from './admin-message.service';
 import { AdminService } from './admin.service';
@@ -16,12 +17,16 @@ import { AdminUserDetailService } from './admin-user-detail.service';
 import {
   AdminLoginSwagger,
   AdminTag,
+  CreateAdminFaqSwagger,
   CreateAdminFindUsLinkSwagger,
   CreateAdminMessageSwagger,
   CreateAdminSupportChannelSwagger,
+  DeleteAdminFaqSwagger,
   DeleteAdminFindUsLinkSwagger,
   DeleteAdminMessageSwagger,
   DeleteAdminSupportChannelSwagger,
+  GetAdminFaqByIdSwagger,
+  GetAdminFaqsSwagger,
   GetAdminFeedbackByIdSwagger,
   GetAdminFeedbacksSwagger,
   GetAdminFindUsLinksSwagger,
@@ -34,17 +39,21 @@ import {
   GetUserAnalyticsGeographySwagger,
   GetUserAnalyticsOverviewSwagger,
   GetUsersSwagger,
+  ReorderAdminFaqsSwagger,
   ReorderAdminFindUsLinksSwagger,
   ReorderAdminSupportChannelsSwagger,
   ReviewFeedbackSwagger,
+  ToggleAdminFaqStatusSwagger,
   ToggleAdminMessagePinSwagger,
   ToggleAdminMessageStatusSwagger,
   ToggleAdminSupportOnlineSwagger,
   ToggleAdminSupportStatusSwagger,
+  UpdateAdminFaqSwagger,
   UpdateAdminFindUsLinkSwagger,
   UpdateAdminMessageSwagger,
   UpdateAdminSupportChannelSwagger,
 } from './admin.swagger';
+import { CreateFaqDto, GetAdminFaqsQueryDto, ReorderFaqsDto, ToggleFaqStatusDto, UpdateFaqDto } from './dto/faq.dto';
 import { GetAdminFeedbacksQueryDto, ReviewFeedbackDto } from './dto/admin-feedback.dto';
 import { CreateAdminMessageDto, GetAdminMessagesQueryDto, ToggleMessagePinDto, ToggleMessageStatusDto, UpdateAdminMessageDto } from './dto/admin-message.dto';
 import { CreateFindUsLinkDto, GetAdminFindUsLinksQueryDto, ReorderFindUsLinksDto, UpdateFindUsLinkDto } from './dto/find-us-link.dto';
@@ -61,6 +70,7 @@ import { UserAnalyticsService } from './user-analytics.service';
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
+    private readonly adminFaqService: AdminFaqService,
     private readonly adminFindUsService: AdminFindUsService,
     private readonly adminMessageService: AdminMessageService,
     private readonly adminSupportChannelService: AdminSupportChannelService,
@@ -564,6 +574,123 @@ export class AdminController {
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
       console.error('Error in deleteSupportChannel:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('faqs')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminFaqsSwagger()
+  async getAdminFaqs(@Query() query: GetAdminFaqsQueryDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFaqService.listFaqs(query);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getAdminFaqs:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Post('faqs')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @CreateAdminFaqSwagger()
+  async createFaq(@Req() req: AuthenticatedRequest, @Body() dto: CreateFaqDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFaqService.createFaq(req.user._id.toString(), dto);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in createFaq:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('faqs/reorder')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ReorderAdminFaqsSwagger()
+  async reorderFaqs(@Req() req: AuthenticatedRequest, @Body() dto: ReorderFaqsDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFaqService.reorderFaqs(req.user._id.toString(), dto);
+      return this.responseHandler.successResponseWithData(res, result.message, result.data);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in reorderFaqs:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Get('faqs/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @GetAdminFaqByIdSwagger()
+  async getAdminFaqById(@Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminFaqService.getFaqById(id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in getAdminFaqById:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('faqs/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @UpdateAdminFaqSwagger()
+  async updateFaq(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: UpdateFaqDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFaqService.updateFaq(req.user._id.toString(), id, dto);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in updateFaq:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Patch('faqs/:id/status')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @ToggleAdminFaqStatusSwagger()
+  async toggleFaqStatus(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: ToggleFaqStatusDto, @Res() res: Response) {
+    try {
+      const result = await this.adminFaqService.toggleStatus(req.user._id.toString(), id, dto.isActive);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in toggleFaqStatus:', error);
+      return this.responseHandler.catchErrorResponse(res, errorMessage);
+    }
+  }
+
+  @Delete('faqs/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(RoleEnum.ADMIN)
+  @DeleteAdminFaqSwagger()
+  async deleteFaq(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Res() res: Response) {
+    try {
+      const result = await this.adminFaqService.deleteFaq(req.user._id.toString(), id);
+      if (result.success) {
+        return this.responseHandler.successResponseWithData(res, result.message, result.data);
+      }
+      return this.responseHandler.errorResponse(res, result.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : messages.INTERNAL_SERVER_ERROR;
+      console.error('Error in deleteFaq:', error);
       return this.responseHandler.catchErrorResponse(res, errorMessage);
     }
   }

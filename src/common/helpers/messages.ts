@@ -75,4 +75,13 @@ export const messages = {
   SUPPORT_CHANNELS_REORDERED_SUCCESSFULLY: 'Support channels reordered successfully',
   SUPPORT_CHANNEL_NOT_FOUND: 'Support channel not found',
   INVALID_SUPPORT_CHANNEL_ID: 'Invalid support channel ID',
+  FAQS_FETCHED_SUCCESSFULLY: 'FAQs fetched successfully',
+  FAQ_FETCHED_SUCCESSFULLY: 'FAQ fetched successfully',
+  FAQ_CREATED_SUCCESSFULLY: 'FAQ created successfully',
+  FAQ_UPDATED_SUCCESSFULLY: 'FAQ updated successfully',
+  FAQ_STATUS_UPDATED_SUCCESSFULLY: 'FAQ visibility updated successfully',
+  FAQ_DELETED_SUCCESSFULLY: 'FAQ deleted successfully',
+  FAQS_REORDERED_SUCCESSFULLY: 'FAQs reordered successfully',
+  FAQ_NOT_FOUND: 'FAQ not found',
+  INVALID_FAQ_ID: 'Invalid FAQ ID',
 };

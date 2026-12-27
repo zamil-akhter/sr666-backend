@@ -416,3 +416,63 @@ export const DeleteAdminSupportChannelSwagger = () =>
     UnauthorizedSwagger(),
     InternalServerErrorSwagger(),
   );
+
+export const GetAdminFaqsSwagger = () =>
+  applyDecorators(ApiBearerAuth('access-token'), ApiOperation({ summary: 'List all FAQs with filters (Admin only)' }), ApiOkResponse({ description: messages.FAQS_FETCHED_SUCCESSFULLY }), ApiForbiddenResponse({ description: messages.FORBIDDEN }), UnauthorizedSwagger(), InternalServerErrorSwagger());
+
+export const GetAdminFaqByIdSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Get FAQ details by ID (Admin only)' }),
+    ApiOkResponse({ description: messages.FAQ_FETCHED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FAQ_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const CreateAdminFaqSwagger = () =>
+  applyDecorators(ApiBearerAuth('access-token'), ApiOperation({ summary: 'Create Help Center FAQ (Admin only)' }), ApiOkResponse({ description: messages.FAQ_CREATED_SUCCESSFULLY }), ApiForbiddenResponse({ description: messages.FORBIDDEN }), UnauthorizedSwagger(), InternalServerErrorSwagger());
+
+export const UpdateAdminFaqSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Update Help Center FAQ (Admin only)' }),
+    ApiOkResponse({ description: messages.FAQ_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FAQ_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ToggleAdminFaqStatusSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Toggle FAQ visibility (Admin only)' }),
+    ApiOkResponse({ description: messages.FAQ_STATUS_UPDATED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FAQ_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const ReorderAdminFaqsSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Reorder FAQs within a category (Admin only)' }),
+    ApiOkResponse({ description: messages.FAQS_REORDERED_SUCCESSFULLY }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
+
+export const DeleteAdminFaqSwagger = () =>
+  applyDecorators(
+    ApiBearerAuth('access-token'),
+    ApiOperation({ summary: 'Delete Help Center FAQ (Admin only)' }),
+    ApiOkResponse({ description: messages.FAQ_DELETED_SUCCESSFULLY }),
+    ApiBadRequestResponse({ description: messages.FAQ_NOT_FOUND }),
+    ApiForbiddenResponse({ description: messages.FORBIDDEN }),
+    UnauthorizedSwagger(),
+    InternalServerErrorSwagger(),
+  );
